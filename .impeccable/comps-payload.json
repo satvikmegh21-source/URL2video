@@ -1,0 +1,47 @@
+{
+  "title": "Pick the landing page composition",
+  "question": "Three compositional options for the Seedbed Lobes landing page. All share the same world (green ground, white capsules, cream panels, Inter type, 0.4s overshoot motion). They differ in what leads: summary-led, timeline-led, or reference-led. Which carries the offer best?",
+  "options": [
+    {
+      "id": "comp-1",
+      "kind": "assigned",
+      "label": "Summary-led",
+      "thesis": "Flush-left headline → subcopy → centered video proof → 3-column features. The classic persuasion arc: claim, proof, details.",
+      "palette": ["#82CC5C","#2F3130","#FFFFFF","#F2EFE3","#F0574C","#1B8FF5","#F5D42B"],
+      "materials": ["saturated green ground","ink (never black)","white capsules/pills","cream panels 48px radius","accent discs in pills"],
+      "viewport": "Floating nav pill → 88px headline → subcopy → centered 16:9 video capsule → 3 feature cards → footer.",
+      "risk": "Safe composition; relies entirely on the video proof to carry conviction.",
+      "comp": ".impeccable/mocks/comp-1.html"
+    },
+    {
+      "id": "comp-2",
+      "kind": "dealt",
+      "label": "Timeline-led",
+      "thesis": "Headline → horizontal timeline strip (5 steps) → large video proof → horizontal scrolling process cards → trust strip → CTA. The pipeline IS the hero.",
+      "palette": ["#82CC5C","#2F3130","#FFFFFF","#F2EFE3","#F0574C","#1B8FF5","#F5D42B"],
+      "materials": ["saturated green ground","ink (never black)","white capsules/pills","cream panels 48px radius","accent discs in pills"],
+      "viewport": "Detached nav pills → headline → timeline strip → large video capsule → horizontal process track (01-05) → trust strip → CTA panel.",
+      "risk": "Horizontal scroll on desktop can be missed; timeline strip must be obviously interactive.",
+      "comp": ".impeccable/mocks/comp-2.html"
+    },
+    {
+      "id": "comp-3",
+      "kind": "dealt",
+      "label": "Reference-led",
+      "thesis": "Split hero: copy left, comparison frame right. Tabs switch between \"Manual recording\" and \"URL2video\" — the mechanism proven by contrast.",
+      "palette": ["#82CC5C","#2F3130","#FFFFFF","#F2EFE3","#F0574C","#1B8FF5","#F5D42B"],
+      "materials": ["saturated green ground","ink (never black)","white capsules/pills","cream panels 48px radius","accent discs in pills"],
+      "viewport": "Glassmorphism nav → split hero (copy + CTA left, comparison frame right) → 3 proof cards → specs strip → footer CTA.",
+      "risk": "Comparison frame dominates; headline gets less visual weight. Tab interaction must be discoverable.",
+      "comp": ".impeccable/mocks/comp-3.html"
+    }
+  ],
+  "reroll": {
+    "registers": ["safer", "bolder"]
+  },
+  "buildPath": {
+    "value": "comp",
+    "toggle": false
+  },
+  "steer": true
+}

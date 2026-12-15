@@ -1,0 +1,195 @@
+{
+  "title": "Pick a look for URL2video",
+  "question": "The roll assigned a jackfield normalling schedule. Keep it, take an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Jackfield Normalling Schedule",
+      "kicker": "THE ROLL",
+      "lineage": "patchbay normalling charts on black glass",
+      "thesis": "A resumable configuration surface drawn as numbered lanes on unlit black glass where every item is tied to its default by an amber link line.",
+      "palette": [
+        "#0a0a0a",
+        "#ffb800",
+        "#ffffff",
+        "#888888"
+      ],
+      "materials": [
+        "black glass",
+        "amber link lines",
+        "condensed grotesque"
+      ],
+      "viewport": "Amber lanes numbered 01–48 drift under a fixed left legend; one solid tie line per lane, the active lane knocked dark out of a solid amber plate.",
+      "risk": "Reads as a control panel when the motion grammar and content don't prove it's a persuasive landing page.",
+      "raised": [],
+      "comp": ".impeccable/mocks/decision/assigned.webp",
+      "hero": "https://impeccable.style/worlds/cards/operate-b-normalled-jackfield-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/operate-b-normalled-jackfield.webp"
+    },
+    {
+      "id": "challenger-japanese-high-density-web",
+      "kind": "challenger",
+      "catalogId": "japanese-high-density-web",
+      "label": "Japanese High-Density Web",
+      "verdict": "competitive",
+      "lineage": "Japanese contemporary high-density sites",
+      "thesis": "Dozens of boxed modules tile a single scroll, each ruled with hairlines and headed by a small red tab; prices, badges, and nav rails crowd in at tiny sizes.",
+      "palette": [
+        "#ffffff",
+        "#1a1a1a",
+        "#e60012",
+        "#888888"
+      ],
+      "materials": [
+        "bright white ground",
+        "dense black text",
+        "utility red accents",
+        "hairline borders"
+      ],
+      "viewport": "A dense CSS grid mosaic of ruled modules, each with its own tab header, packing edge to edge with zero whitespace inflation.",
+      "case": "Fuses well: makers recognize density as craft; loses narrowly on clarity for a 30s video promise.",
+      "risk": "Reads overwhelming when the module rhythm isn't paced for a single scroll story.",
+      "comp": ".impeccable/mocks/decision/challenger-japanese-high-density-web.webp",
+      "hero": "https://impeccable.style/worlds/cards/japanese-high-density-web-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/japanese-high-density-web.webp"
+    },
+    {
+      "id": "challenger-pop-culture-shelf-anime-command-center",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-anime-command-center",
+      "label": "Mecha Anime Command Center",
+      "verdict": "declined",
+      "lineage": "nineties mecha anime crisis walls",
+      "thesis": "Phosphor orange and acid green type on absolute black; seven-segment countdowns at monumental scale; hazard chevrons framing bilingual labels.",
+      "palette": [
+        "#000000",
+        "#ff6600",
+        "#00ff66",
+        "#ff0033"
+      ],
+      "materials": [
+        "phosphor glow",
+        "seven-segment digits",
+        "hazard chevrons",
+        "bilingual kanji/caps"
+      ],
+      "viewport": "A central schematic silhouette with leader lines to framed label blocks at edges; countdown digits taller than the viewport.",
+      "case": "Fuses poorly: the crisis-room energy fights the 'effortless video' promise; kept phosphor discipline for motion states.",
+      "kept": "Phosphor discipline for motion states: counting, ticking, progressing — the grammar of time made visible.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-anime-command-center-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/pop-culture-shelf-anime-command-center.webp"
+    },
+    {
+      "id": "challenger-paper-folds-pleats-deployable-curved-crease-shell",
+      "kind": "challenger",
+      "catalogId": "paper-folds-pleats-deployable-curved-crease-shell",
+      "label": "Curved-Crease Paper Shell",
+      "verdict": "declined",
+      "lineage": "deployable curved-crease origami",
+      "thesis": "A cream disc lifts along one charcoal arc and locks into a saddle whose shadow looks drawn with a compass in midair.",
+      "palette": [
+        "#f5f0e8",
+        "#2d2d2d",
+        "#8b7d6b",
+        "#ffffff"
+      ],
+      "materials": [
+        "cream cotton paper",
+        "charcoal compass arc",
+        "graphite shadow gradients",
+        "soft black ink"
+      ],
+      "viewport": "One curved crease drives the entire composition; type set on the incline of the fold; layout ruled by the sweep of one arc.",
+      "case": "Fuses poorly: the poetic materiality doesn't carry 'automated video generation'; kept single-arc structural commitment.",
+      "kept": "Single-arc structural commitment: one governing curve that organizes the entire surface, not a grid.",
+      "hero": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-curved-crease-shell-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-curved-crease-shell.webp"
+    },
+    {
+      "id": "challenger-clay-ceramics-fracture-coiled-earth-tower",
+      "kind": "challenger",
+      "catalogId": "clay-ceramics-fracture-coiled-earth-tower",
+      "label": "Coiled Earth Tower",
+      "verdict": "declined",
+      "lineage": "coiled ceramic tower construction",
+      "thesis": "Broad clay ropes circle upward; each thumb-smoothed seam catches a different band of light; compression and drying leave a slow ascending record.",
+      "palette": [
+        "#8b4513",
+        "#5d3a1a",
+        "#ffffff",
+        "#2d1b0e"
+      ],
+      "materials": [
+        "raw terracotta coils",
+        "slip-white seams",
+        "damp dark clay ring",
+        "stamped brick marks"
+      ],
+      "viewport": "Horizontal courses band the scroll; each course's measure matches its coil; text banded in low-contrast slab caps.",
+      "case": "Fuses poorly: the slow handmade rhythm contradicts 'minutes not hours'; kept course-banding as section rhythm.",
+      "kept": "Course-banding as section rhythm: visible horizontal bands that mark progress, like coil seams marking height.",
+      "hero": "https://impeccable.style/worlds/cards/clay-ceramics-fracture-coiled-earth-tower-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/clay-ceramics-fracture-coiled-earth-tower.webp"
+    },
+    {
+      "id": "challenger-signals-instruments-split-flap-concourse",
+      "kind": "challenger",
+      "catalogId": "signals-instruments-split-flap-concourse",
+      "label": "Split-Flap Concourse Board",
+      "verdict": "competitive",
+      "lineage": "rail concourse split-flap departure boards",
+      "thesis": "Cascading letter flaps, platform columns, and departure rhythm hold a thousand travelers in one gaze; a ripple of clacks runs the board.",
+      "palette": [
+        "#0a0a0a",
+        "#ffffff",
+        "#ffb800",
+        "#ff3333"
+      ],
+      "materials": [
+        "matte black flaps",
+        "white paint letters",
+        "brushed steel frame",
+        "amber row lamps"
+      ],
+      "viewport": "P100 index page: releases as numbered rows; per-character flap animation on updates; delayed rows glow amber, cancelled rows dim red.",
+      "case": "Fuses well: the 'departure board' metaphor maps to 'video ready at timestamp'; loses narrowly on warmth for maker audience.",
+      "risk": "Reads cold/transit when the flap motion isn't paired with human copy.",
+      "comp": ".impeccable/mocks/decision/challenger-signals-instruments-split-flap-concourse.webp",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-split-flap-concourse-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/signals-instruments-split-flap-concourse.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "comp",
+    "toggle": true
+  },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "The category standard",
+    "thesis": "Clean SaaS landing page: hero with headline/subcopy/CTA, animated demo GIF, three-column feature grid, testimonial carousel, pricing table, footer.",
+    "palette": [
+      "#ffffff",
+      "#111827",
+      "#2563eb",
+      "#f3f4f6"
+    ],
+    "materials": [
+      "clean grid",
+      "product photography",
+      "rounded cards",
+      "subtle shadows"
+    ],
+    "viewport": "Centered headline over subcopy over primary CTA; auto-playing product demo in a device frame; three equal feature cards below.",
+    "risk": "Indistinguishable from every other video tool landing page by design.",
+    "comp": ".impeccable/mocks/decision/canon.webp"
+  },
+  "steer": true
+}

@@ -1,0 +1,203 @@
+{
+  "title": "Pick a look for URL2video (Re-roll 1)",
+  "question": "The roll assigned Seedbed Lobes. Keep it, take an alternate, or re-roll again.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Seedbed Lobes",
+      "kicker": "THE ROLL",
+      "lineage": "saturated green field with floating white capsules",
+      "thesis": "One colour owns the whole viewport; the interface floats as detached white lozenges — objects on a lawn, not boxes in a grid.",
+      "palette": [
+        "#82CC5C",
+        "#2F3130",
+        "#FFFFFF",
+        "#F2EFE3",
+        "#F0574C",
+        "#1B8FF5",
+        "#F5D42B"
+      ],
+      "materials": [
+        "saturated green ground",
+        "ink (never black)",
+        "white capsules/pills",
+        "cream panels with 48px radius",
+        "colored accent discs"
+      ],
+      "viewport": "Floating capsule nav bar at 24px inset, 999px radius; flush-left oversized grotesque headline; huge cream panel rising with 48px top radius carrying green circular icon wells.",
+      "risk": "Reads playful when the type and motion aren't sharp enough to carry 'professional video output'.",
+      "raised": [],
+      "comp": ".impeccable/mocks/decision/assigned.webp",
+      "hero": "https://impeccable.style/worlds/cards/sd-seedbed-lobes-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/sd-seedbed-lobes.webp"
+    },
+    {
+      "id": "challenger-operate-c-depot-blind-courses",
+      "kind": "challenger",
+      "catalogId": "operate-c-depot-blind-courses",
+      "label": "Depot Destination Blind",
+      "verdict": "competitive",
+      "lineage": "depot destination blinds on dyed duck cloth",
+      "thesis": "Bias-cut courses of green duck cloth step under one fixed window; a fault shows two half-legends meeting across a single seam.",
+      "palette": [
+        "#004B2A",
+        "#FFD700",
+        "#F5F0E1",
+        "#FFFFFF"
+      ],
+      "materials": [
+        "bottle-green duck cloth",
+        "chrome-yellow legends",
+        "bleached calico prose",
+        "punched eyelet tape"
+      ],
+      "viewport": "One fixed window inset from trim; stacked cloth courses step through; punched eyelet tape down one edge as index; lead panel inverted dark on pale.",
+      "case": "Fuses well: the 'step-through' maps to 5-step pipeline; loses narrowly on warmth for solo makers.",
+      "risk": "Reads industrial/transit when the cloth texture and backlit glow aren't felt.",
+      "comp": ".impeccable/mocks/decision/challenger-operate-c-depot-blind-courses.webp",
+      "hero": "https://impeccable.style/worlds/cards/operate-c-depot-blind-courses-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/operate-c-depot-blind-courses.webp"
+    },
+    {
+      "id": "challenger-operate-a-cutting-bench-select-rail",
+      "kind": "challenger",
+      "catalogId": "operate-a-cutting-bench-select-rail",
+      "label": "Film Cutting Bench",
+      "verdict": "competitive",
+      "lineage": "film editor's cutting bench with select rail",
+      "thesis": "A perforated rail crosses a grain-orange field; each step a punched frame held between pins; a folded tape flag marks where you stopped.",
+      "palette": [
+        "#000000",
+        "#FF6B00",
+        "#FFFFFF",
+        "#333333"
+      ],
+      "materials": [
+        "true black ground",
+        "flag orange in film grain",
+        "punched white windows",
+        "condensed grotesk caps"
+      ],
+      "viewport": "Perforated rail at fixed height; frames string along it; discarded trims hang on pins in open bin below; scrub snaps to frame pitch.",
+      "case": "Fuses perfectly: 'cutting bench' = video editing; 'select rail' = page selection; tape flag = resume point. Loses narrowly on approachability.",
+      "risk": "Reads pro-editor when the orange/black isn't warmed for makers.",
+      "comp": ".impeccable/mocks/decision/challenger-operate-a-cutting-bench-select-rail.webp",
+      "hero": "https://impeccable.style/worlds/cards/operate-a-cutting-bench-select-rail-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/operate-a-cutting-bench-select-rail.webp"
+    },
+    {
+      "id": "challenger-dream-surreal-impossible-worlds-alphabet-storm",
+      "kind": "challenger",
+      "catalogId": "dream-surreal-impossible-worlds-alphabet-storm",
+      "label": "Alphabet Storm",
+      "verdict": "declined",
+      "lineage": "letters as weather reshaping landscapes",
+      "thesis": "Black letters gather into words, burst into rain, carve rivers across white ground; changing a vowel turns current into silver ravens.",
+      "palette": [
+        "#FFFFFF",
+        "#000000",
+        "#C0C0C0",
+        "#808080"
+      ],
+      "materials": [
+        "paper white ground",
+        "storm-letter black ink",
+        "silver flash mid-transformation",
+        "rain gray spent grammar"
+      ],
+      "viewport": "Monumental grotesk as matter; kerning loosens into wind; words break across lines as literal weather fronts on open field.",
+      "case": "Fuses poorly: poetic metamorphosis doesn't carry 'automated pipeline'; kept letter-as-matter for headline behavior.",
+      "kept": "Letter-as-matter: headlines that behave as physical substance, not just text.",
+      "hero": "https://impeccable.style/worlds/cards/dream-surreal-impossible-worlds-alphabet-storm-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/dream-surreal-impossible-worlds-alphabet-storm.webp"
+    },
+    {
+      "id": "challenger-games-toys-physics-play-brick-build-instructions",
+      "kind": "challenger",
+      "catalogId": "games-toys-physics-play-brick-build-instructions",
+      "label": "Brick Build Instructions",
+      "verdict": "declined",
+      "lineage": "LEGO-style wordless build booklets",
+      "thesis": "Numbered exploded steps on sky-blue pages; 1:1 piece call-outs in cornered boxes; stud grid rules every alignment; wordless arrows teach assembly.",
+      "palette": [
+        "#87CEEB",
+        "#000000",
+        "#FF0000",
+        "#FFD700"
+      ],
+      "materials": [
+        "instruction-page sky blue",
+        "black keyline ink",
+        "brick red for new parts",
+        "yellow inventory"
+      ],
+      "viewport": "Oversized step numerals; wordless arrows; every element aligns to stud grid module; prior assembly ghosted, new pieces bright with arrow.",
+      "case": "Fuses well: step-by-step pipeline = build steps; kept stud-grid alignment discipline for section rhythm.",
+      "kept": "Stud-grid alignment discipline: a fixed module that governs every element's position across the surface.",
+      "hero": "https://impeccable.style/worlds/cards/games-toys-physics-play-brick-build-instructions-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/games-toys-physics-play-brick-build-instructions.webp"
+    },
+    {
+      "id": "challenger-aww2-zoo-gardens-guide-map",
+      "kind": "challenger",
+      "catalogId": "aww2-zoo-gardens-guide-map",
+      "label": "Zoo Gardens Guide Map",
+      "verdict": "declined",
+      "lineage": "summer opening-morning zoo guide maps",
+      "thesis": "Every area is a swelling lobe of flat colour; coastline between lobes does all the dividing; a lobe can open in its middle showing ground as water.",
+      "palette": [
+        "#8ED462",
+        "#F5F1E4",
+        "#2C2E2A",
+        "#F5E211",
+        "#FF705D",
+        "#2BA0FF",
+        "#EBC1FF"
+      ],
+      "materials": [
+        "flat unmodulated colour (no grain)",
+        "green land on cream water",
+        "ink for text",
+        "coloured capsules for controls"
+      ],
+      "viewport": "One lobe dominates each screen, swelling until coast leaves frame on two sides; scroll morphs coastline continuously; chip crosses capsule on hover.",
+      "case": "Fuses well: lobe = page/step; coastline morph = transition between steps; kept single-path geometry driving layout+art+state.",
+      "kept": "Single-path geometry: one SVG path that clips illustration, type, and drives layout — layout, art, and state unified.",
+      "hero": "https://impeccable.style/worlds/cards/aww2-zoo-gardens-guide-map-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/aww2-zoo-gardens-guide-map.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "comp",
+    "toggle": true
+  },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "The category standard",
+    "thesis": "Clean SaaS landing page: hero with headline/subcopy/CTA, animated demo GIF, three-column feature grid, testimonial carousel, pricing table, footer.",
+    "palette": [
+      "#ffffff",
+      "#111827",
+      "#2563eb",
+      "#f3f4f6"
+    ],
+    "materials": [
+      "clean grid",
+      "product photography",
+      "rounded cards",
+      "subtle shadows"
+    ],
+    "viewport": "Centered headline over subcopy over primary CTA; auto-playing product demo in a device frame; three equal feature cards below.",
+    "risk": "Indistinguishable from every other video tool landing page by design.",
+    "comp": ".impeccable/mocks/decision/canon.webp"
+  },
+  "steer": true
+}
