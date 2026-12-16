@@ -18,13 +18,20 @@ import {
   Volume2,
 } from 'lucide-react';
 import type {
+  AspectRatioOption,
   BragTonePreset,
+  CaptionStyleConfig,
   CrawlSummary,
   DiscoveredPage,
   VideoFormat,
   VideoPlan,
 } from '@shared/types';
 import { buildVideoPlanRequest, discoverSitePages } from '../lib/api';
+import {
+  CaptionStyleControls,
+  DEFAULT_CAPTION_STYLE,
+  hexToRgba,
+} from './CaptionStyleControls';
 
 interface Step2DiscoverPlanProps {
   sessionId: string;
@@ -46,10 +53,14 @@ const TONE_OPTIONS: Array<{ value: BragTonePreset; label: string; hint: string }
   { value: 'app-store', label: 'App Store', hint: 'Feature-first clarity' },
 ];
 
-const FORMAT_OPTIONS: Array<{ value: VideoFormat; label: string; ratio: string }> = [
-  { value: 'landscape', label: 'Landscape', ratio: '16:9' },
-  { value: 'vertical', label: 'Vertical', ratio: '9:16' },
-  { value: 'square', label: 'Square', ratio: '1:1' },
+const ASPECT_OPTIONS: Array<{
+  ratio: AspectRatioOption;
+  format: VideoFormat;
+  label: string;
+  dims: string;
+}> = [
+  { ratio: '16:9', format: 'landscape', label: '16:9 Landscape', dims: '1920×1080' },
+  { ratio: '9:16', format: 'vertical', label: '9:16 Mobile', dims: '720×1280' },
 ];
 
 const DURATION_OPTIONS = [15, 20, 25, 30] as const;
@@ -69,7 +80,8 @@ export function Step2DiscoverPlan({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [tone, setTone] = useState<BragTonePreset>('default');
   const [creativeDirection, setCreativeDirection] = useState('');
-  const [format, setFormat] = useState<VideoFormat>('landscape');
+  const [aspectRatio, setAspectRatio] = useState<AspectRatioOption>('16:9');
+  const [captionStyle, setCaptionStyle] = useState<CaptionStyleConfig>(DEFAULT_CAPTION_STYLE);
   const [targetDurationSec, setTargetDurationSec] = useState<number>(20);
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [sfxEnabled, setSfxEnabled] = useState(true);
@@ -77,6 +89,8 @@ export function Step2DiscoverPlan({
   const [plan, setPlan] = useState<VideoPlan | null>(null);
   const [planLoading, setPlanLoading] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+
+  const format: VideoFormat = aspectRatio === '9:16' ? 'vertical' : 'landscape';
 
   async function runDiscovery() {
     setCrawling(true);
@@ -125,6 +139,8 @@ export function Step2DiscoverPlan({
       tone,
       creativeDirection: creativeDirection.trim() || undefined,
       format,
+      aspectRatio,
+      captionStyle,
       targetDurationSec,
       musicEnabled,
       sfxEnabled,
@@ -157,6 +173,8 @@ export function Step2DiscoverPlan({
     tone,
     creativeDirection,
     format,
+    aspectRatio,
+    captionStyle,
     targetDurationSec,
     musicEnabled,
     sfxEnabled,
@@ -490,24 +508,31 @@ export function Step2DiscoverPlan({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-2.5">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4C504E] mb-1.5">
-                    Format
+                    Video Format / Aspect Ratio
                   </p>
-                  <div className="flex gap-1">
-                    {FORMAT_OPTIONS.map((f) => (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {ASPECT_OPTIONS.map((opt) => (
                       <button
-                        key={f.value}
+                        key={opt.ratio}
                         type="button"
-                        onClick={() => setFormat(f.value)}
-                        className={`flex-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold cursor-pointer ${
-                          format === f.value
+                        onClick={() => setAspectRatio(opt.ratio)}
+                        className={`rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                          aspectRatio === opt.ratio
                             ? 'bg-[#2F3130] text-white'
-                            : 'bg-white border border-[#DDD7C5] text-[#2F3130]'
+                            : 'bg-white border border-[#DDD7C5] text-[#2F3130] hover:bg-[#F2EFE3]'
                         }`}
                       >
-                        {f.ratio}
+                        <div className="text-[11px] font-semibold leading-tight">{opt.label}</div>
+                        <div
+                          className={`font-mono text-[10px] mt-0.5 ${
+                            aspectRatio === opt.ratio ? 'text-white/75' : 'text-[#4C504E]'
+                          }`}
+                        >
+                          {opt.dims}
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -578,6 +603,84 @@ export function Step2DiscoverPlan({
                 </label>
               </div>
             </div>
+
+            {/* Caption Style Controls & Live Preview */}
+            <CaptionStyleControls
+              value={captionStyle}
+              onChange={setCaptionStyle}
+              disabled={!captionsEnabled}
+              sampleText={
+                crawlSummary.identity?.strongestClaim ||
+                pageMap.get(selectedIds[0] ?? '')?.keyHighlights[0] ||
+                'Meet your product workflows live on stage.'
+              }
+            />
+
+            {/* Live Aspect Ratio Frame Preview */}
+            {plan && (() => {
+              const firstPage = pageMap.get(plan.segments[0]?.pageId ?? '');
+              const stageBg = crawlSummary.identity?.backgroundColor || '#1E201F';
+              const isVertical = aspectRatio === '9:16';
+              const isTransparent =
+                captionStyle.backgroundMode === 'transparent' || captionStyle.backgroundOpacity <= 0.02;
+              const sampleLine =
+                firstPage?.keyHighlights[0] ||
+                crawlSummary.identity?.strongestClaim ||
+                firstPage?.title ||
+                'Your live site walkthrough.';
+
+              return (
+                <div className="rounded-2xl border border-[#DDD7C5] bg-[#FAF8F2] p-3 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4C504E]">
+                    <span>Frame Preview ({aspectRatio})</span>
+                    <span className="font-mono">
+                      {isVertical ? '720×1280 · Mobile' : '1920×1080'}
+                    </span>
+                  </div>
+                  <div
+                    data-testid="aspect-preview-frame"
+                    data-aspect={aspectRatio}
+                    style={{ backgroundColor: stageBg }}
+                    className={`relative overflow-hidden rounded-xl border border-[#DDD7C5] shadow-inner transition-all flex items-center justify-center p-2 ${
+                      isVertical ? 'aspect-[9/16] w-[140px] mx-auto' : 'aspect-video max-w-[310px] w-full mx-auto'
+                    }`}
+                  >
+                    <span className="absolute right-2 top-1.5 rounded-full bg-[#1E201F]/85 px-2 py-0.5 text-[8px] font-semibold text-white">
+                      URL2video Preview
+                    </span>
+                    {firstPage?.screenshot?.dataUrl ? (
+                      <img
+                        src={firstPage.screenshot.dataUrl}
+                        alt={`Plan preview in ${aspectRatio}`}
+                        className="max-h-full max-w-full rounded-md object-contain shadow-sm"
+                      />
+                    ) : (
+                      <div className="text-[11px] text-[#4C504E]">No scene selected</div>
+                    )}
+                    {captionsEnabled && (
+                      <div
+                        className={`absolute inset-x-2 text-center pointer-events-none ${
+                          isVertical ? 'bottom-8' : 'bottom-2'
+                        }`}
+                      >
+                        <span
+                          className="inline-block rounded-md px-2 py-0.5 text-[10px] font-semibold leading-tight max-w-[96%] line-clamp-2"
+                          style={{
+                            color: captionStyle.textColor,
+                            backgroundColor: isTransparent
+                              ? 'transparent'
+                              : hexToRgba(captionStyle.backgroundColor, captionStyle.backgroundOpacity),
+                            textShadow: isTransparent ? '0 1px 3px rgba(0,0,0,0.85)' : 'none',
+                          }}
+                        >
+                          {sampleLine}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {selectedIds.length === 0 && (
               <div className="rounded-2xl bg-[#F2EFE3] p-5 text-sm text-[#4C504E]">

@@ -17,13 +17,19 @@ import {
   Video,
 } from 'lucide-react';
 import type {
+  AspectRatioOption,
   CameraMotionType,
+  CaptionStyleConfig,
   Step3ScriptOutput,
   Step4RecordingOutput,
   Step5ExportOutput,
   VideoPlan,
 } from '@shared/types';
 import { generateStep3Script, renderStep45Video } from '../lib/api';
+import {
+  CaptionStyleControls,
+  DEFAULT_CAPTION_STYLE,
+} from './CaptionStyleControls';
 
 const MOTION_OPTIONS: Array<{ value: CameraMotionType; label: string }> = [
   { value: 'hero-pan', label: 'Hero Pan' },
@@ -118,6 +124,25 @@ export function Step3To5Studio({
     }));
   }
 
+  function updateAspectRatio(nextRatio: AspectRatioOption) {
+    const isVertical = nextRatio === '9:16';
+    setEditablePlan((prev) => ({
+      ...prev,
+      aspectRatio: nextRatio,
+      format: isVertical ? 'vertical' : 'landscape',
+      outputDimensions: isVertical
+        ? { width: 720, height: 1280 }
+        : { width: 1920, height: 1080 },
+    }));
+  }
+
+  function updateCaptionStyle(nextStyle: CaptionStyleConfig) {
+    setEditablePlan((prev) => ({
+      ...prev,
+      captionStyle: nextStyle,
+    }));
+  }
+
   async function handleRenderVideo() {
     if (!script) return;
     setRendering(true);
@@ -147,17 +172,17 @@ export function Step3To5Studio({
 
   const formatLabel =
     editablePlan.format === 'vertical'
-      ? '1080×1920 (9:16)'
+      ? '720×1280 (9:16 Mobile)'
       : editablePlan.format === 'square'
         ? '1080×1080 (1:1)'
         : '1920×1080 (16:9)';
 
   const videoAspectClass =
     editablePlan.format === 'vertical'
-      ? 'aspect-[9/16] max-h-[520px] mx-auto'
+      ? 'aspect-[9/16] max-h-[340px] mx-auto'
       : editablePlan.format === 'square'
-        ? 'aspect-square max-h-[440px] mx-auto'
-        : 'aspect-video w-full';
+        ? 'aspect-square max-h-[340px] mx-auto'
+        : 'aspect-video max-w-[440px] w-full mx-auto';
 
   return (
     <div className="space-y-6">
@@ -336,6 +361,40 @@ export function Step3To5Studio({
             <h3 className="mt-1 text-xl font-semibold text-[#2F3130]">
               {formatLabel} · 60fps · H.264 / AAC MP4
             </h3>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4C504E] mb-1.5">
+                Output Aspect Ratio
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {(['16:9', '9:16'] as AspectRatioOption[]).map((ratio) => {
+                  const active = (editablePlan.aspectRatio ?? (editablePlan.format === 'vertical' ? '9:16' : '16:9')) === ratio;
+                  return (
+                    <button
+                      key={ratio}
+                      type="button"
+                      onClick={() => updateAspectRatio(ratio)}
+                      className={`rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#2F3130] text-white'
+                          : 'bg-[#FAF8F2] border border-[#DDD7C5] text-[#2F3130] hover:bg-[#F2EFE3]'
+                      }`}
+                    >
+                      {ratio === '16:9' ? '16:9 Landscape (1920×1080)' : '9:16 Mobile (720×1280)'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <CaptionStyleControls
+              value={editablePlan.captionStyle ?? DEFAULT_CAPTION_STYLE}
+              onChange={updateCaptionStyle}
+              disabled={editablePlan.captionsEnabled === false}
+              sampleText={script?.segments[0]?.narrationText || 'Meet your product live on stage.'}
+            />
           </div>
 
           <button

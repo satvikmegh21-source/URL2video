@@ -92,4 +92,52 @@ describe('API integration (Steps 1–2)', () => {
     expect(okPreview.status).toBe(200);
     expect(okPreview.body.result.mode).toBe('public_preview');
   });
+
+  it('persists 9:16 format and custom captionStyle across /api/step2/plan and /api/step3/script', async () => {
+    const sessRes = await request(app).post('/api/sessions');
+    const { sessionId } = sessRes.body;
+
+    await request(app)
+      .post('/api/step1/preview-authorize')
+      .send({ sessionId, url: DEMO_SANDBOX_URL });
+
+    const discRes = await request(app)
+      .post('/api/step2/discover')
+      .send({ sessionId, origin: 'https://demo.url2video.dev' });
+    const selectedPageIds = discRes.body.summary.pages.slice(0, 3).map((p: { id: string }) => p.id);
+
+    const captionStyle = {
+      textColor: '#FACC15',
+      backgroundColor: '#0F172A',
+      backgroundMode: 'custom',
+      backgroundOpacity: 0.88,
+    };
+
+    const planRes = await request(app)
+      .post('/api/step2/plan')
+      .send({
+        sessionId,
+        origin: 'https://demo.url2video.dev',
+        selectedPageIds,
+        aspectRatio: '9:16',
+        captionStyle,
+        targetDurationSec: 20,
+      });
+
+    expect(planRes.status).toBe(200);
+    expect(planRes.body.plan.aspectRatio).toBe('9:16');
+    expect(planRes.body.plan.format).toBe('vertical');
+    expect(planRes.body.plan.outputDimensions).toEqual({ width: 720, height: 1280 });
+    expect(planRes.body.plan.captionStyle).toEqual(captionStyle);
+
+    const scriptRes = await request(app)
+      .post('/api/step3/script')
+      .send({
+        sessionId,
+        origin: 'https://demo.url2video.dev',
+        plan: planRes.body.plan,
+      });
+    expect(scriptRes.status).toBe(200);
+    expect(scriptRes.body.script.segments).toHaveLength(3);
+  });
 });

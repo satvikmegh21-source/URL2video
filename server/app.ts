@@ -52,6 +52,13 @@ const discoverSchema = z.object({
   maxPages: z.number().int().min(1).max(20).optional(),
 });
 
+const captionStyleSchema = z.object({
+  textColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  backgroundColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  backgroundMode: z.enum(['dark-translucent', 'solid-black', 'soft-pill', 'transparent', 'custom']),
+  backgroundOpacity: z.number().min(0).max(1),
+});
+
 const buildPlanSchema = z.object({
   sessionId: z.string().min(6).max(64),
   origin: z.string().url().max(512),
@@ -61,6 +68,8 @@ const buildPlanSchema = z.object({
     .optional(),
   creativeDirection: z.string().max(240).optional(),
   format: z.enum(['landscape', 'vertical', 'square']).optional(),
+  aspectRatio: z.enum(['16:9', '9:16']).optional(),
+  captionStyle: captionStyleSchema.optional(),
   targetDurationSec: z.number().int().min(15).max(30).optional(),
   musicEnabled: z.boolean().optional(),
   sfxEnabled: z.boolean().optional(),
@@ -88,6 +97,9 @@ const step3ScriptSchema = z.object({
       .optional(),
     creativeDirection: z.string().max(240).optional(),
     format: z.enum(['landscape', 'vertical', 'square']).optional(),
+    aspectRatio: z.enum(['16:9', '9:16']).optional(),
+    outputDimensions: z.object({ width: z.number(), height: z.number() }).optional(),
+    captionStyle: captionStyleSchema.optional(),
     musicEnabled: z.boolean().optional(),
     sfxEnabled: z.boolean().optional(),
     captionsEnabled: z.boolean().optional(),
@@ -370,6 +382,8 @@ export function createApp(deps: AppDependencies = {}) {
         tone,
         creativeDirection,
         format,
+        aspectRatio,
+        captionStyle,
         targetDurationSec,
         musicEnabled,
         sfxEnabled,
@@ -394,6 +408,8 @@ export function createApp(deps: AppDependencies = {}) {
         tone,
         creativeDirection,
         format,
+        aspectRatio,
+        captionStyle,
         targetDurationSec,
         musicEnabled,
         sfxEnabled,

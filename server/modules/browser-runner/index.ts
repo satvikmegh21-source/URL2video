@@ -6,7 +6,11 @@ import type { SiteVisualIdentity } from '../../../shared/types.ts';
 import { validatePublicHttpsUrl, validateUrlSyntax } from '../url-guard/index.ts';
 
 const UNSAFE_ELEMENT_PATTERN =
-  /\b(log\s*in|sign\s*in|sign\s*up|register|log\s*out|sign\s*out|checkout|cart|pay|payment|buy|purchase|subscribe|upgrade|billing|delete|remove|oauth|sso|password|submit|add new)\b/i;
+  /\b(log\s*in|sign\s*in|sign\s*up|register|log\s*out|sign\s*out|checkout|cart|pay|payment|buy|purchase|subscribe|upgrade|billing|delete|remove|oauth|sso|password|submit|add new|upvote|vote|bookmark|favorite|star)\b/i;
+
+const COUNTER_OR_TRIVIAL_LABEL = /^[\^\u25B2\u25BC★♥♡•·\d\s,+.-]{1,10}$/;
+
+export type InteractionActionKind = 'tab-click' | 'card-focus' | 'control-hover' | 'section-focus';
 
 export interface SafeInteractiveTarget {
   id: string;
@@ -16,6 +20,7 @@ export interface SafeInteractiveTarget {
   height: number;
   tag: string;
   label: string;
+  actionKind: InteractionActionKind;
   isSafeInPageClick: boolean;
   score: number;
 }
@@ -135,24 +140,29 @@ export async function injectStudioCursor(page: Page): Promise<void> {
       'html { scroll-behavior: auto !important; }',
       'body { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }',
       '#__u2v_cursor_layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; overflow: hidden; }',
-      '#__u2v_spotlight { position: fixed; left: 0; top: 0; width: 0; height: 0; border-radius: 14px; border: 2.5px solid rgba(130, 204, 92, 0.92); background: rgba(130, 204, 92, 0.14); box-shadow: 0 0 0 6px rgba(130, 204, 92, 0.20); opacity: 0; transition: opacity 0.18s ease, left 0.16s ease, top 0.16s ease, width 0.16s ease, height 0.16s ease; }',
-      '#__u2v_cursor_pointer { position: fixed; left: -4px; top: -3px; width: 32px; height: 32px; transform-origin: 4px 3px; transform: translate3d(640px, 260px, 0); filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.4)); will-change: transform; }',
-      '.__u2v_ripple { position: fixed; width: 30px; height: 30px; margin-left: -15px; margin-top: -15px; border-radius: 999px; border: 3px solid #82CC5C; background: rgba(130, 204, 92, 0.32); transform: scale(0.35); opacity: 1; animation: __u2v_ripple_anim 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }',
-      '@keyframes __u2v_ripple_anim { 0% { transform: scale(0.35); opacity: 0.95; } 100% { transform: scale(2.9); opacity: 0; } }'
+      '#__u2v_cursor_pointer { position: fixed; left: -4px; top: -3px; width: 32px; height: 32px; transform-origin: 4px 3px; filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.4)); will-change: transform; }',
+      '.__u2v_ripple { position: fixed; width: 26px; height: 26px; margin-left: -13px; margin-top: -13px; border-radius: 999px; border: 2px solid rgba(47, 49, 48, 0.55); background: rgba(255, 255, 255, 0.38); transform: scale(0.35); opacity: 1; animation: __u2v_ripple_anim 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }',
+      '@keyframes __u2v_ripple_anim { 0% { transform: scale(0.35); opacity: 0.85; } 100% { transform: scale(2.4); opacity: 0; } }'
     ].join('\\n');
     document.head.appendChild(style);
+
+    var initX = Math.round(window.innerWidth * 0.5);
+    var initY = Math.round(window.innerHeight * 0.32);
 
     var layer = document.createElement('div');
     layer.id = '__u2v_cursor_layer';
     layer.innerHTML =
-      '<div id="__u2v_spotlight"></div>' +
       '<div id="__u2v_cursor_pointer">' +
       '<svg viewBox="0 0 28 28" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">' +
       '<path d="M4 3L12.2 24.2L15.4 15.6L24 12.4L4 3Z" fill="#2F3130" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>' +
       '</svg></div>';
     document.documentElement.appendChild(layer);
 
-    window.__u2vCursor = { x: 640, y: 260 };
+    window.__u2vCursor = { x: initX, y: initY };
+    var ptrInit = document.getElementById('__u2v_cursor_pointer');
+    if (ptrInit) {
+      ptrInit.style.transform = 'translate3d(' + initX + 'px, ' + initY + 'px, 0)';
+    }
 
     window.__u2vGlide = function(toX, toY, durationMs) {
       return new Promise(function(resolve) {
@@ -249,43 +259,42 @@ export async function smoothScroll60Hz(
 
 export async function highlightAndClickFeature(
   page: Page,
-  target: { x: number; y: number; width: number; height: number; isSafeInPageClick: boolean },
+  target: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    isSafeInPageClick: boolean;
+    zoomScale?: number;
+  },
   zoomIn = true
 ): Promise<void> {
+  const scale = zoomIn ? (target.zoomScale ?? 1.035) : 1;
   await page.evaluate(
-    ({ t, zoom }) => {
-      const spot = document.getElementById('__u2v_spotlight');
-      if (spot) {
-        spot.style.left = `${Math.max(4, t.x - t.width / 2 - 6)}px`;
-        spot.style.top = `${Math.max(4, t.y - t.height / 2 - 4)}px`;
-        spot.style.width = `${Math.min(1100, t.width + 12)}px`;
-        spot.style.height = `${Math.min(400, t.height + 8)}px`;
-        spot.style.opacity = '1';
-      }
-
-      if (zoom && document.body) {
+    ({ t, scaleVal }) => {
+      if (scaleVal > 1 && document.body) {
         document.body.style.transformOrigin = `${t.x}px ${t.y + window.scrollY}px`;
-        document.body.style.transform = 'scale(1.07)';
+        document.body.style.transform = `scale(${scaleVal})`;
       }
 
       const layer = document.getElementById('__u2v_cursor_layer');
       const ptr = document.getElementById('__u2v_cursor_pointer');
-      if (ptr) {
+      if (ptr && t.isSafeInPageClick) {
         ptr.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(0.84)`;
         setTimeout(() => {
           ptr.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(1)`;
         }, 140);
       }
-      if (layer) {
+      if (layer && t.isSafeInPageClick) {
         const ripple = document.createElement('div');
         ripple.className = '__u2v_ripple';
         ripple.style.left = `${t.x}px`;
         ripple.style.top = `${t.y}px`;
         layer.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 700);
+        setTimeout(() => ripple.remove(), 600);
       }
     },
-    { t: target, zoom: zoomIn }
+    { t: target, scaleVal: scale }
   );
 
   if (target.isSafeInPageClick) {
@@ -299,8 +308,6 @@ export async function highlightAndClickFeature(
 
 export async function resetZoomAndSpotlight(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const spot = document.getElementById('__u2v_spotlight');
-    if (spot) spot.style.opacity = '0';
     if (document.body) {
       document.body.style.transform = 'scale(1)';
     }
@@ -318,7 +325,7 @@ export async function findSafeInteractiveTargets(page: Page): Promise<SafeIntera
     const mainRoot = document.querySelector('main, [role="main"]') || document.body;
     const candidates = Array.from(
       mainRoot.querySelectorAll(
-        'button, [role="tab"], [role="button"], article, a[href], summary, pre, [data-card]'
+        'section h2, article, [role="tab"], details summary, button, [role="button"], pre, a[href]'
       )
     );
 
@@ -331,6 +338,8 @@ export async function findSafeInteractiveTargets(page: Page): Promise<SafeIntera
       tag: string;
       label: string;
       href: string;
+      actionKind: 'tab-click' | 'card-focus' | 'control-hover' | 'section-focus';
+      isTabOrFilter: boolean;
       isButtonLike: boolean;
       inHeaderOrNav: boolean;
       inForm: boolean;
@@ -344,8 +353,8 @@ export async function findSafeInteractiveTargets(page: Page): Promise<SafeIntera
       const docY = Math.round(rect.top + scrollY + rect.height / 2);
       const docX = Math.round(rect.left + rect.width / 2);
 
-      if (rect.width < 44 || rect.height < 24 || rect.width > vw * 0.92 || rect.height > 420) continue;
-      if (docY < 110 || docY > 2400 || rect.left < 0 || rect.right > vw) continue;
+      if (rect.width < 40 || rect.height < 24 || rect.width > vw * 0.96 || rect.height > 460) continue;
+      if (docY < 80 || docY > 2600 || rect.left < 0 || rect.right > vw) continue;
 
       const style = window.getComputedStyle(el);
       if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') continue;
@@ -356,26 +365,38 @@ export async function findSafeInteractiveTargets(page: Page): Promise<SafeIntera
         .trim()
         .slice(0, 80);
 
-      if (!label || label.length < 2) continue;
+      if (!label || label.length < 3) continue;
       const href = el.getAttribute('href') || '';
       const inHeaderOrNav = Boolean(el.closest('header, nav, footer'));
       const inForm = Boolean(el.closest('form'));
       const isSubmit = (el.getAttribute('type') || '').toLowerCase() === 'submit';
-      const isButtonLike =
-        tag === 'BUTTON' ||
+      const role = el.getAttribute('role') || '';
+      const isTabOrFilter =
+        role === 'tab' ||
         tag === 'SUMMARY' ||
-        el.getAttribute('role') === 'tab' ||
-        el.getAttribute('role') === 'button';
+        el.hasAttribute('aria-expanded') ||
+        (tag === 'BUTTON' && /view uses|how to use|compare|category|all|overview|features|playbook|copy|filter|tab/i.test(label));
+      const isButtonLike = tag === 'BUTTON' || tag === 'SUMMARY' || role === 'tab' || role === 'button';
 
-      // Prioritize real interactive controls inside main content over nav links
-      let score = 50;
-      if (!inHeaderOrNav) score += 40;
-      if (isButtonLike) score += 35;
-      if (tag === 'ARTICLE') score += 25;
-      if (/copy|compare|discover|browse|directory|playbook|guide|workflow|tab|filter|upvote|demo|features/i.test(label)) {
-        score += 30;
+      const actionKind: 'tab-click' | 'card-focus' | 'control-hover' | 'section-focus' =
+        isTabOrFilter
+          ? 'tab-click'
+          : tag === 'ARTICLE' || tag === 'PRE'
+            ? 'card-focus'
+            : tag === 'H2'
+              ? 'section-focus'
+              : 'control-hover';
+
+      let score = 45;
+      if (!inHeaderOrNav) score += 35;
+      if (actionKind === 'card-focus') score += 38;
+      if (actionKind === 'section-focus') score += 32;
+      if (actionKind === 'tab-click') score += 30;
+      if (rect.height >= 100 && rect.width >= 220) score += 18;
+      if (/copy|compare|discover|browse|directory|playbook|guide|workflow|tab|filter|demo|features|overview/i.test(label)) {
+        score += 22;
       }
-      if (href && (href.startsWith('#') || href.startsWith('/'))) score += 10;
+      if (href && (href.startsWith('#') || href.startsWith('/'))) score += 8;
 
       idx += 1;
       results.push({
@@ -387,6 +408,8 @@ export async function findSafeInteractiveTargets(page: Page): Promise<SafeIntera
         tag,
         label,
         href,
+        actionKind,
+        isTabOrFilter,
         isButtonLike,
         inHeaderOrNav,
         inForm,
@@ -403,56 +426,72 @@ export async function findSafeInteractiveTargets(page: Page): Promise<SafeIntera
       !item.inForm &&
       !item.isSubmit &&
       !item.inHeaderOrNav &&
+      !COUNTER_OR_TRIVIAL_LABEL.test(item.label) &&
       !UNSAFE_ELEMENT_PATTERN.test(item.label) &&
       !UNSAFE_ELEMENT_PATTERN.test(item.href)
   );
 
-  // Pick up to 3 spatially diverse targets across top, mid, and lower page sections
+  // Pick spatially diverse AND interaction-varied targets across top, mid, and lower sections
+  // Never repeat the exact same label/button text (e.g. "Compare" or counter pills)
   const sorted = safe.sort((a, b) => b.score - a.score);
   const picked: SafeInteractiveTarget[] = [];
+  const pickedLabels = new Set<string>();
+  const usedKinds = new Set<InteractionActionKind>();
 
   const zones: Array<[number, number]> = [
     [110, 680],
     [680, 1450],
-    [1450, 2400],
+    [1450, 2500],
   ];
 
+  const toTarget = (match: (typeof sorted)[number]): SafeInteractiveTarget => ({
+    id: match.id,
+    docX: match.docX,
+    docY: match.docY,
+    width: Math.min(match.width, 460),
+    height: Math.min(match.height, 220),
+    tag: match.tag,
+    label: match.label,
+    actionKind: match.actionKind,
+    isSafeInPageClick: match.isTabOrFilter && !match.href,
+    score: match.score,
+  });
+
   for (const [zMin, zMax] of zones) {
-    const match = sorted.find(
-      (item) =>
-        item.docY >= zMin &&
-        item.docY < zMax &&
-        !picked.some((p) => Math.abs(p.docY - item.docY) < 180)
-    );
-    if (match) {
-      picked.push({
-        id: match.id,
-        docX: match.docX,
-        docY: match.docY,
-        width: Math.min(match.width, 460),
-        height: Math.min(match.height, 220),
-        tag: match.tag,
-        label: match.label,
-        isSafeInPageClick: match.isButtonLike && !match.href,
-        score: match.score,
-      });
+    // Prefer an unused actionKind in this vertical zone for visual variety
+    const candidate =
+      sorted.find(
+        (item) =>
+          item.docY >= zMin &&
+          item.docY < zMax &&
+          !usedKinds.has(item.actionKind) &&
+          !pickedLabels.has(item.label.toLowerCase()) &&
+          !picked.some((p) => Math.abs(p.docY - item.docY) < 180)
+      ) ??
+      sorted.find(
+        (item) =>
+          item.docY >= zMin &&
+          item.docY < zMax &&
+          !pickedLabels.has(item.label.toLowerCase()) &&
+          !picked.some((p) => Math.abs(p.docY - item.docY) < 180)
+      );
+
+    if (candidate) {
+      picked.push(toTarget(candidate));
+      pickedLabels.add(candidate.label.toLowerCase());
+      usedKinds.add(candidate.actionKind);
     }
   }
 
   for (const item of sorted) {
     if (picked.length >= 4) break;
-    if (!picked.some((p) => Math.abs(p.docX - item.docX) < 120 && Math.abs(p.docY - item.docY) < 140)) {
-      picked.push({
-        id: item.id,
-        docX: item.docX,
-        docY: item.docY,
-        width: Math.min(item.width, 460),
-        height: Math.min(item.height, 220),
-        tag: item.tag,
-        label: item.label,
-        isSafeInPageClick: item.isButtonLike && !item.href,
-        score: item.score,
-      });
+    if (
+      !pickedLabels.has(item.label.toLowerCase()) &&
+      !picked.some((p) => Math.abs(p.docX - item.docX) < 120 && Math.abs(p.docY - item.docY) < 150)
+    ) {
+      picked.push(toTarget(item));
+      pickedLabels.add(item.label.toLowerCase());
+      usedKinds.add(item.actionKind);
     }
   }
 

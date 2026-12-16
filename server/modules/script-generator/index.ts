@@ -1,6 +1,7 @@
 import type {
   BragTonePreset,
   IScriptGenerator,
+  RenderedSegmentTiming,
   Step3ScriptOutput,
   Step3ScriptSegment,
   VideoPlan,
@@ -8,15 +9,21 @@ import type {
 } from '../../../shared/types.ts';
 
 const DANGLING_END_WORDS = new Set([
-  'a', 'an', 'the', 'and', 'or', 'but', 'with', 'without', 'on', 'in', 'at', 'by',
-  'for', 'from', 'to', 'of', 'into', 'onto', 'per', 'as', 'is', 'are', 'was',
-  'that', 'which', 'who', 'each', 'every', 'your', 'their', 'our',
+  'a', 'an', 'the', 'and', 'or', 'nor', 'but', 'yet', 'so', 'with', 'without',
+  'on', 'in', 'at', 'by', 'for', 'from', 'to', 'of', 'into', 'onto', 'upon',
+  'per', 'as', 'is', 'are', 'was', 'were', 'be', 'being', 'been', 'that',
+  'which', 'who', 'whom', 'whose', 'each', 'every', 'your', 'their', 'our',
+  'its', 'his', 'her', 'my', 'this', 'these', 'those', 'including', 'via',
+  'using', 'through', 'across', 'between', 'among', 'within', 'about',
+  'around', 'more', 'most', 'very', 'real-time', 'copy-ready', 'end-to-end',
+  'open-source', 'step-by-step', 'side-by-side', 'all-in-one', 'ai-powered',
+  'built-in', 'ready-to-use', 'high-contrast', 'zero-config',
 ]);
 
 /**
  * Step 3: /brag-inspired Grounded Script & Share Copy Generator.
- * Adapts framing & energy to the 7 /brag tone presets while keeping every factual claim
- * strictly grounded in the live crawled site copy (zero invented numbers or SaaS clichés).
+ * Produces complete, natural English sentences grounded strictly in crawled copy,
+ * never ending mid-clause or leaving dangling modifiers.
  */
 export class GroundedScriptGenerator implements IScriptGenerator {
   readonly stage = 'step-3-script' as const;
@@ -75,22 +82,24 @@ function buildHookTitleCard(plan: VideoPlan, brand: string, tone: BragTonePreset
   const claim = cleanSnippet(
     plan.siteIdentity?.strongestClaim || plan.segments[0]?.sourceHighlights[0] || plan.segments[0]?.title || brand
   );
-  const clipped = trimToWordBudget(claim, 9).replace(/\.$/, '');
+  const complete = toCompletePhrase(claim, 10, false);
   switch (tone) {
     case 'chaotic':
-      return clipped.toUpperCase();
+      return complete.toUpperCase();
     case 'yc-parody':
-      return `${brand}: ${clipped}`;
+      return complete.toLowerCase().startsWith(brand.toLowerCase()) ? complete : `${brand}: ${complete}`;
     case 'deadpan':
-      return `${brand}. ${clipped}.`;
+      return `${brand}. ${complete}.`;
     case 'polished':
-      return `Meet ${brand} — ${clipped}`;
+      return complete.toLowerCase().startsWith('meet ') || complete.toLowerCase().startsWith(brand.toLowerCase())
+        ? complete
+        : `Meet ${brand}: ${complete}`;
     case 'cinematic':
-      return `${brand}: A closer look`;
+      return `${brand} — A closer look`;
     case 'app-store':
-      return `Inside ${brand}: ${trimToWordBudget(clipped, 6).replace(/\.$/, '')}`;
+      return `Inside ${brand}: ${toCompletePhrase(claim, 7, false)}`;
     default:
-      return clipped;
+      return complete;
   }
 }
 
@@ -117,6 +126,8 @@ function buildShareCopy(
     plan.siteIdentity?.tagline || segments[0]?.narrationText || plan.segments[0]?.title || ''
   );
   const highlight = cleanSnippet(segments[1]?.narrationText || segments[0]?.narrationText || '');
+  const tagSentence = toCompletePhrase(tagline, 20, true);
+  const highlightSentence = toCompletePhrase(highlight, 20, true);
   const host = (() => {
     try {
       return new URL(plan.origin).hostname.replace(/^www\./, '');
@@ -127,19 +138,19 @@ function buildShareCopy(
 
   switch (tone) {
     case 'polished':
-      return `Introducing ${brand}: ${trimToWordBudget(tagline, 18)} ${host}`;
+      return `Introducing ${brand}: ${tagSentence} Explore it at ${host}`;
     case 'yc-parody':
-      return `We built ${brand} to handle one thing seriously: ${trimToWordBudget(tagline, 16)} Now live at ${host}`;
+      return `We built ${brand} for one workflow done right: ${tagSentence} Now live at ${host}`;
     case 'chaotic':
-      return `${brand.toUpperCase()}. ${trimToWordBudget(tagline, 14).toUpperCase()} Check ${host}`;
+      return `${brand.toUpperCase()}. ${tagSentence.toUpperCase()} See it live: ${host}`;
     case 'deadpan':
-      return `Made ${brand}. ${trimToWordBudget(tagline, 16)} ${host}`;
+      return `Built ${brand}. ${tagSentence} ${host}`;
     case 'cinematic':
-      return `${brand}. ${trimToWordBudget(tagline, 18)} ${host}`;
+      return `${brand}. ${tagSentence} ${host}`;
     case 'app-store':
-      return `${brand} is live — ${trimToWordBudget(highlight, 18)} Try it at ${host}`;
+      return `${brand} is live — ${highlightSentence} Try it at ${host}`;
     default:
-      return `Built ${brand}. ${trimToWordBudget(tagline, 18)} ${host}`;
+      return `Meet ${brand}: ${tagSentence} Live at ${host}`;
   }
 }
 
@@ -168,27 +179,70 @@ function cleanSnippet(text: string): string {
   return text
     .replace(/\s+/g, ' ')
     .replace(/\|.*$/, '')
+    .replace(/\.{2,}$/, '')
     .trim();
 }
 
-function trimToWordBudget(text: string, maxWords: number): string {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  if (words.length <= maxWords) {
-    return words.join(' ');
+/**
+ * Trims text to a target word budget while preferring complete sentence or
+ * grammatical clause boundaries and never leaving dangling trailing words.
+ */
+export function toCompletePhrase(text: string, targetWords: number, ensurePeriod = true): string {
+  const cleaned = cleanSnippet(text);
+  if (!cleaned) return '';
+
+  const allWords = cleaned.split(/\s+/).filter(Boolean);
+  const softCeiling = Math.max(targetWords + 4, 8);
+  if (allWords.length <= softCeiling) {
+    const cleanEnd = stripDanglingTail(allWords).join(' ').replace(/[,;:\-–—]+$/, '');
+    if (!ensurePeriod) return cleanEnd.replace(/[.!?]+$/, '');
+    return /[.!?]$/.test(cleanEnd) ? cleanEnd : `${cleanEnd}.`;
   }
 
-  let chosen = words.slice(0, maxWords);
-  while (chosen.length > 4) {
-    const last = chosen[chosen.length - 1].toLowerCase().replace(/[.,;:!?-]+$/, '');
-    if (DANGLING_END_WORDS.has(last)) {
-      chosen = chosen.slice(0, -1);
+  // 1. Prefer keeping the complete first sentence if within softCeiling + 3
+  const firstSentenceMatch = cleaned.match(/^(.+?[.!?])(?:\s+|$)/);
+  if (firstSentenceMatch) {
+    const sentWords = firstSentenceMatch[1].trim().split(/\s+/).filter(Boolean);
+    if (sentWords.length >= 4 && sentWords.length <= softCeiling + 3) {
+      const result = firstSentenceMatch[1].trim();
+      return ensurePeriod ? result : result.replace(/[.!?]+$/, '');
+    }
+  }
+
+  // 2. Otherwise cut at a natural clause separator (comma, semicolon, dash) near targetWords
+  let chosen = allWords.slice(0, targetWords + 2);
+  let clauseCutIdx = -1;
+  for (let i = Math.min(chosen.length - 1, targetWords + 1); i >= Math.max(4, Math.floor(targetWords * 0.55)); i--) {
+    if (/[,;—–:]$/.test(chosen[i])) {
+      clauseCutIdx = i + 1;
+      break;
+    }
+  }
+  if (clauseCutIdx !== -1) {
+    chosen = chosen.slice(0, clauseCutIdx);
+  } else {
+    chosen = chosen.slice(0, targetWords);
+  }
+
+  chosen = stripDanglingTail(chosen);
+  const clipped = chosen.join(' ').replace(/[,;:\-–—]+$/, '').trim();
+  if (!ensurePeriod) return clipped.replace(/[.!?]+$/, '');
+  return /[.!?]$/.test(clipped) ? clipped : `${clipped}.`;
+}
+
+function stripDanglingTail(words: string[]): string[] {
+  const res = [...words];
+  while (res.length > 4) {
+    const rawLast = res[res.length - 1];
+    const cleanLast = rawLast.toLowerCase().replace(/[.,;:!?—–-]+$/, '');
+    const endsWithHyphen = /-$/.test(rawLast);
+    if (endsWithHyphen || DANGLING_END_WORDS.has(cleanLast)) {
+      res.pop();
     } else {
       break;
     }
   }
-
-  const clipped = chosen.join(' ').replace(/[,;:-]+$/, '');
-  return /[.!?]$/.test(clipped) ? clipped : `${clipped}.`;
+  return res;
 }
 
 function buildGroundedSegmentLine(
@@ -199,20 +253,20 @@ function buildGroundedSegmentLine(
   tone: BragTonePreset,
   seenTexts: Set<string>
 ): string {
-  const budget = Math.max(9, seg.estimatedWords);
+  // Fit speaking budget (~2.2 words/sec for calm readable subtitles)
+  const budget = Math.max(8, Math.round(seg.durationSec * 2.2));
   const cleanTitle = cleanSnippet(seg.title);
   const highlight = seg.sourceHighlights[0] ? cleanSnippet(seg.sourceHighlights[0]) : '';
   const focus = cleanSnippet(seg.focusElementHint);
 
   const titleBasedFallback =
     focus && focus.toLowerCase() !== cleanTitle.toLowerCase()
-      ? `${cleanTitle}, covering ${focus}`
+      ? `${cleanTitle}, highlighting ${focus}`
       : cleanTitle;
 
   const pickNonDuplicate = (preferred: string): string => {
-    const candidate = trimToWordBudget(preferred, budget + 6);
-    const normalized = (/[.!?]$/.test(candidate) ? candidate : `${candidate}.`).toLowerCase();
-    if (!seenTexts.has(normalized)) {
+    const candidate = toCompletePhrase(preferred, budget, true);
+    if (!seenTexts.has(candidate.toLowerCase())) {
       return preferred;
     }
     return titleBasedFallback;
@@ -240,7 +294,7 @@ function buildGroundedSegmentLine(
     if (tone === 'chaotic') {
       raw = `${brandLabel.toUpperCase()} — ${core.toUpperCase()}`;
     } else if (tone === 'app-store') {
-      raw = `Available now on ${brandLabel}: ${core}`;
+      raw = `Available on ${brandLabel}: ${core}`;
     } else {
       raw = wordCount <= 4 ? `Explore ${core}` : core;
     }
@@ -249,8 +303,7 @@ function buildGroundedSegmentLine(
     raw = tone === 'chaotic' ? core.toUpperCase() : core;
   }
 
-  const bounded = trimToWordBudget(raw, budget + 6);
-  return /[.!?]$/.test(bounded) ? bounded : `${bounded}.`;
+  return toCompletePhrase(raw, budget, true);
 }
 
 function collectGroundedFacts(seg: VideoPlanSegment): string[] {
@@ -274,11 +327,30 @@ export function formatVttTime(seconds: number): string {
   return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
 }
 
-export function buildVttCaptions(script: Step3ScriptOutput): string {
+/**
+ * Generates WebVTT captions synchronized cleanly to actual rendered segment timings
+ * (when provided by Step 4) so cues align accurately after Hook cards and before Outro cards.
+ */
+export function buildVttCaptions(
+  script: Step3ScriptOutput,
+  renderedTimings?: RenderedSegmentTiming[]
+): string {
+  const timingMap = new Map(
+    (renderedTimings ?? []).map((t) => [t.segmentOrder, t])
+  );
   const lines: string[] = ['WEBVTT', ''];
+
   for (const seg of script.segments) {
+    const actual = timingMap.get(seg.segmentOrder);
+    const cueStart = actual
+      ? actual.startSec + Math.min(0.12, Math.max(0, (actual.endSec - actual.startSec) * 0.05))
+      : seg.startSec;
+    const cueEnd = actual
+      ? Math.max(cueStart + 0.5, actual.endSec - 0.12)
+      : seg.endSec;
+
     lines.push(`${seg.segmentOrder}`);
-    lines.push(`${formatVttTime(seg.startSec)} --> ${formatVttTime(seg.endSec)}`);
+    lines.push(`${formatVttTime(cueStart)} --> ${formatVttTime(cueEnd)}`);
     lines.push(seg.narrationText.trim());
     lines.push('');
   }

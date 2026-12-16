@@ -140,6 +140,22 @@ export type BragTonePreset =
 
 export type VideoFormat = 'landscape' | 'vertical' | 'square';
 
+export type AspectRatioOption = '16:9' | '9:16';
+
+export type CaptionBgMode =
+  | 'dark-translucent'
+  | 'solid-black'
+  | 'soft-pill'
+  | 'transparent'
+  | 'custom';
+
+export interface CaptionStyleConfig {
+  textColor: string;
+  backgroundColor: string;
+  backgroundMode: CaptionBgMode;
+  backgroundOpacity: number;
+}
+
 export interface SiteVisualIdentity {
   brandName: string;
   tagline: string;
@@ -205,6 +221,9 @@ export interface VideoPlan {
   tone?: BragTonePreset;
   creativeDirection?: string;
   format?: VideoFormat;
+  aspectRatio?: AspectRatioOption;
+  outputDimensions?: { width: number; height: number };
+  captionStyle?: CaptionStyleConfig;
   musicEnabled?: boolean;
   sfxEnabled?: boolean;
   captionsEnabled?: boolean;
@@ -260,12 +279,22 @@ export interface Step4RecordingConfig {
   blockFormsAndPayments: true;
 }
 
+export interface RenderedSegmentTiming {
+  segmentOrder: number;
+  pageId: string;
+  startSec: number;
+  endSec: number;
+}
+
 export interface Step4RecordingOutput {
   planId: string;
   rawVideoArtifactPath: string;
   durationSec: number;
   renderLatencyMs?: number;
   clickTimestampsSec?: number[];
+  hookDurationSec?: number;
+  outroDurationSec?: number;
+  segmentTimings?: RenderedSegmentTiming[];
   config: Step4RecordingConfig;
 }
 
@@ -282,6 +311,8 @@ export interface Step5ExportOutput {
   shareCopyUrl?: string;
   shareCopyText?: string;
   format?: VideoFormat;
+  aspectRatio?: AspectRatioOption;
+  captionStyle?: CaptionStyleConfig;
   durationSec: number;
   resolution: string;
   fps: 60;

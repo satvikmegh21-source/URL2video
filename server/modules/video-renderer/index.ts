@@ -5,11 +5,14 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import type { Browser } from 'playwright-core';
 import type {
+  AspectRatioOption,
   BragTonePreset,
   CameraMotionType,
+  CaptionStyleConfig,
   DiscoveredPage,
   IRecordingEngine,
   IVoiceoverAndExporter,
+  RenderedSegmentTiming,
   Step3ScriptOutput,
   Step4RecordingOutput,
   Step5ExportOutput,
@@ -34,6 +37,7 @@ import {
   waitForHydration,
 } from '../browser-runner/index.ts';
 import { DEMO_SANDBOX_HOST } from '../ownership-verifier/index.ts';
+import { DEFAULT_CAPTION_STYLE } from '../plan-builder/index.ts';
 import { getEnvSecret } from '../safety/index.ts';
 import { buildVttCaptions } from '../script-generator/index.ts';
 import { escapeXml, wrapLines } from '../shared-svg/index.ts';
@@ -58,10 +62,15 @@ interface FormatGeometry {
   padY: number;
   vpW: number;
   vpH: number;
+  isMobile: boolean;
+  deviceScaleFactor: number;
   assMarginV: number;
+  assMarginH: number;
   assFontSize: number;
   wmX: number;
   wmY: number;
+  wmW: number;
+  wmH: number;
 }
 
 interface StagePalette {
@@ -72,23 +81,38 @@ interface StagePalette {
   brandName: string;
 }
 
+function even(n: number): number {
+  return Math.max(2, Math.floor(n / 2) * 2);
+}
+
+export function resolvePlanFormat(plan: Pick<VideoPlan, 'format' | 'aspectRatio'>): VideoFormat {
+  if (plan.aspectRatio === '9:16' || plan.format === 'vertical') return 'vertical';
+  if (plan.format === 'square') return 'square';
+  return 'landscape';
+}
+
 export function getFormatGeometry(format: VideoFormat = 'landscape'): FormatGeometry {
   if (format === 'vertical') {
-    // /brag-slim safe band: keep critical UI/text cleanly inside 13%..80% of 1920px (y: 250..1536)
+    // 9:16 mobile phone video 720x1280: capture exact 412x732 mobile viewport (1:1 recordVideo match, zero gray gutter)
     return {
       format: 'vertical',
-      outW: 1080,
-      outH: 1920,
-      innerW: 980,
-      innerH: 1180,
-      padX: 50,
-      padY: 320,
-      vpW: 720,
-      vpH: 868,
-      assMarginV: 410,
-      assFontSize: 40,
-      wmX: 860,
-      wmY: 268,
+      outW: 720,
+      outH: 1280,
+      innerW: 660,
+      innerH: 1172,
+      padX: 30,
+      padY: 54,
+      vpW: 412,
+      vpH: 732,
+      isMobile: true,
+      deviceScaleFactor: 1,
+      assMarginV: 112,
+      assMarginH: 44,
+      assFontSize: 28,
+      wmX: 520,
+      wmY: 14,
+      wmW: 170,
+      wmH: 24,
     };
   }
   if (format === 'square') {
@@ -102,26 +126,37 @@ export function getFormatGeometry(format: VideoFormat = 'landscape'): FormatGeom
       padY: 110,
       vpW: 900,
       vpH: 772,
+      isMobile: false,
+      deviceScaleFactor: 1,
       assMarginV: 42,
+      assMarginH: 80,
       assFontSize: 34,
-      wmX: 860,
-      wmY: 22,
+      wmX: 864,
+      wmY: 20,
+      wmW: 188,
+      wmH: 28,
     };
   }
+  // Landscape 1920x1080: top bezel y=0..46 holds watermark pill cleanly at y=10..38 (0px overlap with site UI)
   return {
     format: 'landscape',
     outW: 1920,
     outH: 1080,
     innerW: 1760,
-    innerH: 990,
+    innerH: 984,
     padX: 80,
-    padY: 38,
+    padY: 46,
     vpW: 1280,
     vpH: 720,
-    assMarginV: 38,
+    isMobile: false,
+    deviceScaleFactor: 1,
+    assMarginV: 44,
+    assMarginH: 110,
     assFontSize: 38,
-    wmX: 1690,
-    wmY: 6,
+    wmX: 1700,
+    wmY: 10,
+    wmW: 188,
+    wmH: 28,
   };
 }
 
@@ -172,11 +207,15 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
     const workDir = path.join(rootDir, safeId);
     await fs.mkdir(workDir, { recursive: true });
 
-    const format = plan.format ?? 'landscape';
+    const format = resolvePlanFormat(plan);
     const geom = getFormatGeometry(format);
     const watermarked = this.context.watermarked ?? true;
     const captionsEnabled = plan.captionsEnabled !== false;
-    const palette = resolveStagePalette(plan, this.context.pagesById?.get(plan.segments[0]?.pageId ?? ''));
+    const captionStyle = plan.captionStyle ?? DEFAULT_CAPTION_STYLE;
+    const palette = resolveStagePalette(
+      plan,
+      this.context.pagesById?.get(plan.segments[0]?.pageId ?? '')
+    );
 
     const scriptMap = new Map(script.segments.map((s) => [s.segmentOrder, s.narrationText]));
     const isDemoOrigin = (() => {
@@ -187,11 +226,11 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
       }
     })();
 
-    // Per /brag arc: Hook Card -> Live Product UI Walkthrough -> Outro Punchline
+    // Give Hook & Outro cards comfortable reading time (>= 1.8s–2.2s)
     const useHookOutroCards = plan.totalDurationSec >= 10 && Boolean(script.hookLine);
-    const hookDurSec = useHookOutroCards ? 1.6 : 0;
-    const outroDurSec = useHookOutroCards ? 1.8 : 0;
-    const availableUiSec = Math.max(2, plan.totalDurationSec - hookDurSec - outroDurSec);
+    const hookDurSec = useHookOutroCards ? (plan.totalDurationSec >= 14 ? 2.2 : 1.8) : 0;
+    const outroDurSec = useHookOutroCards ? (plan.totalDurationSec >= 14 ? 2.2 : 1.8) : 0;
+    const availableUiSec = Math.max(2, Number((plan.totalDurationSec - hookDurSec - outroDurSec).toFixed(2)));
 
     const rawSegSum = Math.max(
       0.5,
@@ -200,7 +239,6 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
     const uiDurations = plan.segments.map((s) =>
       Math.max(1.0, Number(((s.durationSec / rawSegSum) * availableUiSec).toFixed(2)))
     );
-    // Snap rounding difference onto last UI segment so total matches plan.totalDurationSec
     const diff = Number(
       (availableUiSec - uiDurations.reduce((acc, v) => acc + v, 0)).toFixed(2)
     );
@@ -214,6 +252,7 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
     const browser = isDemoOrigin ? null : await launchGuardedBrowser();
     const uiClips: string[] = new Array(plan.segments.length);
     const perSegClicks: number[][] = new Array(plan.segments.length).fill(null).map(() => []);
+    const seenLabelsAcrossScenes = new Set<string>();
 
     let hookClipPath: string | null = null;
     let outroClipPath: string | null = null;
@@ -230,9 +269,8 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
             subline:
               plan.siteIdentity?.tagline ||
               plan.siteIdentity?.strongestClaim ||
-              `${palette.brandName} · Live Product Tour`,
+              `${palette.brandName} — Live Product Walkthrough`,
             badge: (plan.tone ?? 'default').toUpperCase(),
-            origin: plan.origin,
             palette,
             geom,
             watermarked,
@@ -249,9 +287,8 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
             subline:
               plan.siteIdentity?.strongestClaim ||
               plan.siteIdentity?.tagline ||
-              `Live product tour · ${palette.brandName}`,
+              `Live product walkthrough`,
             badge: 'SHIP IT',
-            origin: plan.origin,
             palette,
             geom,
             watermarked,
@@ -277,9 +314,11 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
                     workDir,
                     segment: { ...seg, durationSec: segDur },
                     caption,
+                    captionStyle,
                     watermarked,
                     geom,
                     palette,
+                    seenLabels: seenLabelsAcrossScenes,
                   });
                   uiClips[idx] = res.clipPath;
                   perSegClicks[idx] = res.clickOffsetsSec;
@@ -294,11 +333,15 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
                     totalSegments: plan.segments.length,
                     page: this.context.pagesById?.get(seg.pageId),
                     caption,
+                    captionStyle,
                     watermarked,
                     geom,
                     palette,
                   });
-                  perSegClicks[idx] = [Number((segDur * 0.45).toFixed(2))];
+                  perSegClicks[idx] =
+                    seg.suggestedMotion === 'click-ripple'
+                      ? [Number((segDur * 0.48).toFixed(2))]
+                      : [];
                 }
               })
             );
@@ -316,11 +359,15 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
               totalSegments: plan.segments.length,
               page: this.context.pagesById?.get(seg.pageId),
               caption,
+              captionStyle,
               watermarked,
               geom,
               palette,
             });
-            perSegClicks[idx] = [Number((segDur * 0.45).toFixed(2))];
+            perSegClicks[idx] =
+              seg.suggestedMotion === 'click-ripple'
+                ? [Number((segDur * 0.48).toFixed(2))]
+                : [];
           }),
           ...cardTasks,
         ]);
@@ -336,14 +383,24 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
     orderedClips.push(...uiClips);
     if (outroClipPath) orderedClips.push(outroClipPath);
 
-    // Flatten click timestamps into global timeline seconds
+    // Build exact rendered timeline (syncs WebVTT, audio voiceover/SFX, and exports)
     const clickTimestampsSec: number[] = [];
+    const segmentTimings: RenderedSegmentTiming[] = [];
     let cursorSec = hookDurSec;
-    for (let i = 0; i < uiDurations.length; i++) {
+    for (let i = 0; i < plan.segments.length; i++) {
+      const segDur = uiDurations[i] ?? plan.segments[i].durationSec;
+      const startSec = Number(cursorSec.toFixed(2));
+      const endSec = Number((cursorSec + segDur).toFixed(2));
+      segmentTimings.push({
+        segmentOrder: plan.segments[i].order,
+        pageId: plan.segments[i].pageId,
+        startSec,
+        endSec,
+      });
       for (const offset of perSegClicks[i] ?? []) {
-        clickTimestampsSec.push(Number((cursorSec + offset).toFixed(2)));
+        clickTimestampsSec.push(Number((startSec + offset).toFixed(2)));
       }
-      cursorSec += uiDurations[i];
+      cursorSec = endSec;
     }
 
     const concatListPath = path.join(workDir, 'concat.txt');
@@ -360,9 +417,12 @@ export class ScreenStudioRecordingEngine implements IRecordingEngine {
     return {
       planId: plan.planId,
       rawVideoArtifactPath: rawVideoPath,
-      durationSec: plan.totalDurationSec,
+      durationSec: Number((cursorSec + outroDurSec).toFixed(2)),
       renderLatencyMs: Math.max(1, Date.now() - startMs),
       clickTimestampsSec,
+      hookDurationSec: hookDurSec,
+      outroDurationSec: outroDurSec,
+      segmentTimings,
       config: {
         resolution: { width: geom.outW, height: geom.outH },
         fps: 60,
@@ -380,20 +440,27 @@ async function recordLiveBrowserSegment(params: {
   workDir: string;
   segment: VideoPlanSegment;
   caption: string;
+  captionStyle: CaptionStyleConfig;
   watermarked: boolean;
   geom: FormatGeometry;
   palette: StagePalette;
+  seenLabels: Set<string>;
 }): Promise<{ clipPath: string; clickOffsetsSec: number[] }> {
-  const { browser, workDir, segment, caption, watermarked, geom, palette } = params;
+  const { browser, workDir, segment, caption, captionStyle, watermarked, geom, palette, seenLabels } = params;
   const videoDir = path.join(workDir, `rec-${segment.order}`);
   await fs.mkdir(videoDir, { recursive: true });
 
+  const vpW = even(geom.vpW);
+  const vpH = even(geom.vpH);
+
   const context = await browser.newContext({
-    viewport: { width: geom.vpW, height: geom.vpH },
+    viewport: { width: vpW, height: vpH },
+    isMobile: geom.isMobile,
+    hasTouch: geom.isMobile,
     deviceScaleFactor: 1,
     recordVideo: {
       dir: videoDir,
-      size: { width: geom.vpW, height: geom.vpH },
+      size: { width: vpW, height: vpH },
     },
   });
   await installBrowserSafetyRoutes(context);
@@ -408,7 +475,7 @@ async function recordLiveBrowserSegment(params: {
     await page.goto(segment.url, { waitUntil: 'domcontentloaded', timeout: 10_000 });
     await waitForHydration(page, 1400);
 
-    // Record at 0.5x speed (SLOW_FACTOR = 2) so Playwright's 25fps capture yields 50 distinct real frames/sec at 1.0x
+    // Record at 0.5x speed (SLOW_FACTOR = 2) -> 50 distinct real frames/s mapped cleanly to 60fps
     const SLOW_FACTOR = 2;
     trimStartSec = Math.max(0.2, (Date.now() - contextStartMs) / 1000);
     const activeStartMs = Date.now();
@@ -417,55 +484,119 @@ async function recordLiveBrowserSegment(params: {
     await injectStudioCursor(page);
 
     const allTargets = await findSafeInteractiveTargets(page);
+    // Prioritize targets whose labels were not already showcased in prior scenes for natural variety
+    const freshTargets = allTargets.filter((t) => !seenLabels.has(t.label.toLowerCase()));
+    const pool = freshTargets.length > 0 ? freshTargets : allTargets;
     const fallbackTargets = [
-      { docX: Math.round(geom.vpW * 0.36), docY: 320, width: 220, height: 52, isSafeInPageClick: false },
-      { docX: Math.round(geom.vpW * 0.44), docY: 760, width: 320, height: 140, isSafeInPageClick: false },
-      { docX: Math.round(geom.vpW * 0.54), docY: 1200, width: 320, height: 140, isSafeInPageClick: false },
+      {
+        id: 'fb_1',
+        docX: Math.round(vpW * 0.38),
+        docY: 320,
+        width: 240,
+        height: 60,
+        tag: 'SECTION',
+        label: 'Hero section',
+        actionKind: 'section-focus' as const,
+        isSafeInPageClick: false,
+        score: 40,
+      },
+      {
+        id: 'fb_2',
+        docX: Math.round(vpW * 0.5),
+        docY: 780,
+        width: 340,
+        height: 150,
+        tag: 'ARTICLE',
+        label: 'Feature overview',
+        actionKind: 'card-focus' as const,
+        isSafeInPageClick: false,
+        score: 35,
+      },
     ];
-    const showcaseList = (allTargets.length > 0 ? allTargets : fallbackTargets).slice(0, 3);
 
-    for (let i = 0; i < showcaseList.length; i++) {
-      const elapsed = Date.now() - activeStartMs;
-      if (elapsed > targetActiveMs - 900) break;
+    const motion = segment.suggestedMotion;
+    const showcaseList = (pool.length > 0 ? pool : fallbackTargets).slice(0, 2);
 
-      const t = showcaseList[i];
-      const desiredScroll = Math.max(0, t.docY - Math.round(geom.vpH * 0.42));
-      const currentScroll = await page.evaluate(() => window.scrollY);
-      if (Math.abs(desiredScroll - currentScroll) > 60) {
-        await smoothScroll60Hz(page, desiredScroll, (i === 0 ? 500 : 700) * SLOW_FACTOR);
-      }
+    // Opening visual hold so viewer reads initial view before motion begins
+    await page.waitForTimeout(340 * SLOW_FACTOR);
 
-      const actualScroll = await page.evaluate(() => window.scrollY);
-      const vx = Math.max(36, Math.min(geom.vpW - 36, t.docX));
-      const vy = Math.max(36, Math.min(geom.vpH - 36, t.docY - actualScroll));
-
+    if (motion === 'smooth-scroll') {
+      // Vary behavior: clean top-to-bottom section browse without forced clicks
+      const target = showcaseList[0];
+      const vx = Math.max(40, Math.min(vpW - 40, target.docX));
+      const vy = Math.max(40, Math.min(vpH - 40, Math.round(vpH * 0.42)));
       await glideCursor60Hz(page, vx, vy, 450 * SLOW_FACTOR);
-      const clickTimeSec = Number(
-        ((Date.now() - activeStartMs) / 1000 / SLOW_FACTOR).toFixed(2)
-      );
-      if (clickTimeSec > 0.15 && clickTimeSec < segment.durationSec - 0.25) {
-        clickOffsetsSec.push(clickTimeSec);
-      }
+      await smoothScroll60Hz(page, 460, 1100 * SLOW_FACTOR);
       await highlightAndClickFeature(
         page,
         {
           x: vx,
           y: vy,
-          width: t.width,
-          height: t.height,
-          isSafeInPageClick: t.isSafeInPageClick,
+          width: target.width,
+          height: target.height,
+          isSafeInPageClick: false,
+          zoomScale: 1,
         },
-        true
+        false
       );
-      await page.waitForTimeout(600 * SLOW_FACTOR);
+      seenLabels.add(target.label.toLowerCase());
+      await page.waitForTimeout(550 * SLOW_FACTOR);
       await resetZoomAndSpotlight(page);
-      await page.waitForTimeout(220 * SLOW_FACTOR);
+    } else {
+      for (let i = 0; i < showcaseList.length; i++) {
+        const elapsed = Date.now() - activeStartMs;
+        if (elapsed > targetActiveMs - 950) break;
+
+        const t = showcaseList[i];
+        seenLabels.add(t.label.toLowerCase());
+        const desiredScroll = Math.max(0, t.docY - Math.round(vpH * 0.42));
+        const currentScroll = await page.evaluate(() => window.scrollY);
+        if (Math.abs(desiredScroll - currentScroll) > 60) {
+          await smoothScroll60Hz(page, desiredScroll, (i === 0 ? 520 : 680) * SLOW_FACTOR);
+        }
+
+        const actualScroll = await page.evaluate(() => window.scrollY);
+        const vx = Math.max(40, Math.min(vpW - 40, t.docX));
+        const vy = Math.max(40, Math.min(vpH - 40, t.docY - actualScroll));
+
+        await glideCursor60Hz(page, vx, vy, 460 * SLOW_FACTOR);
+
+        // Only perform click + ripple when suggestedMotion is click-ripple OR target is an explicit safe tab/filter
+        const allowClick =
+          t.isSafeInPageClick && (motion === 'click-ripple' || (motion === 'feature-zoom' && i === 0));
+        const allowZoom = motion === 'feature-zoom' || (motion === 'click-ripple' && i === 0);
+
+        if (allowClick) {
+          const clickTimeSec = Number(
+            ((Date.now() - activeStartMs) / 1000 / SLOW_FACTOR).toFixed(2)
+          );
+          if (clickTimeSec > 0.25 && clickTimeSec < segment.durationSec - 0.35) {
+            clickOffsetsSec.push(clickTimeSec);
+          }
+        }
+
+        await highlightAndClickFeature(
+          page,
+          {
+            x: vx,
+            y: vy,
+            width: t.width,
+            height: t.height,
+            isSafeInPageClick: allowClick,
+            zoomScale: allowZoom ? 1.035 : 1,
+          },
+          allowZoom
+        );
+        await page.waitForTimeout(580 * SLOW_FACTOR);
+        await resetZoomAndSpotlight(page);
+        await page.waitForTimeout(220 * SLOW_FACTOR);
+      }
     }
 
     const remainingMs = targetActiveMs - (Date.now() - activeStartMs);
-    if (remainingMs > 200) {
-      const endScroll = await page.evaluate(() => window.scrollY + 130);
-      await smoothScroll60Hz(page, endScroll, Math.min(1100, remainingMs * 0.6));
+    if (remainingMs > 240) {
+      const endScroll = await page.evaluate(() => window.scrollY + 120);
+      await smoothScroll60Hz(page, endScroll, Math.min(1000, remainingMs * 0.55));
       const finalRem = targetActiveMs - (Date.now() - activeStartMs);
       if (finalRem > 50) {
         await page.waitForTimeout(finalRem);
@@ -482,19 +613,26 @@ async function recordLiveBrowserSegment(params: {
   }
 
   const clipPath = path.join(workDir, `seg-${segment.order}.mp4`);
-  const watermarkFilter = watermarked
-    ? `,drawbox=x=${geom.wmX}:y=${geom.wmY}:w=172:h=26:color=#1E201F@0.88:t=fill,drawtext=text='URL2video Preview':fontcolor=white:fontsize=14:x=${geom.wmX + 16}:y=${geom.wmY + 7}`
-    : '';
+  const watermarkFilter = buildWatermarkDrawFilter(watermarked, geom);
 
   let captionFilter = '';
   if (caption.trim().length > 0) {
     const assPath = path.join(workDir, `seg-${segment.order}.ass`);
-    await fs.writeFile(assPath, buildSegmentAss(caption, segment.durationSec, geom), 'utf8');
+    await fs.writeFile(
+      assPath,
+      buildSegmentAss(caption, segment.durationSec, geom, captionStyle),
+      'utf8'
+    );
     const escapedAss = assPath.replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, "\\'");
     captionFilter = `,ass='${escapedAss}'`;
   }
 
-  const vf = `setpts=0.5*(PTS-STARTPTS),scale=${geom.innerW}:${geom.innerH}:flags=lanczos,pad=${geom.outW}:${geom.outH}:${geom.padX}:${geom.padY}:color=${palette.stageBgHex},fps=60,tpad=stop_mode=clone:stop_duration=2${watermarkFilter}${captionFilter}`;
+  const outW = even(geom.outW);
+  const outH = even(geom.outH);
+  const innerW = even(geom.innerW);
+  const innerH = even(geom.innerH);
+  // force_original_aspect_ratio=decrease guarantees zero visual squishing/stretching across 16:9 and 9:16
+  const vf = `setpts=0.5*(PTS-STARTPTS),scale=${innerW}:${innerH}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${outW}:${outH}:(ow-iw)/2:${geom.padY}:color=${palette.stageBgHex},fps=60,tpad=stop_mode=clone:stop_duration=2${watermarkFilter}${captionFilter},setsar=1,format=yuv420p`;
 
   await execFileAsync(
     'ffmpeg',
@@ -527,6 +665,35 @@ async function recordLiveBrowserSegment(params: {
   return { clipPath, clickOffsetsSec };
 }
 
+function buildWatermarkDrawFilter(watermarked: boolean, geom: FormatGeometry): string {
+  if (!watermarked) return '';
+  const fontSize = geom.outW <= 760 ? 12 : 14;
+  return `,drawbox=x=${geom.wmX}:y=${geom.wmY}:w=${geom.wmW}:h=${geom.wmH}:color=#1E201F@0.88:t=fill,drawtext=text='URL2video Preview':fontcolor=white:fontsize=${fontSize}:x=${geom.wmX + 16}:y=${geom.wmY + 6}`;
+}
+
+/**
+ * Wraps text into readable complete lines without mid-phrase ellipsis truncation
+ * on Hook / Outro motion cards.
+ */
+function wrapCardLinesComplete(text: string, maxCharsPerLine: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = '';
+
+  for (const w of words) {
+    const next = current ? `${current} ${w}` : w;
+    if (next.length > maxCharsPerLine && current) {
+      lines.push(current);
+      current = w;
+    } else {
+      current = next;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
 async function renderMotionCardClip(params: {
   workDir: string;
   fileName: string;
@@ -534,7 +701,6 @@ async function renderMotionCardClip(params: {
   headline: string;
   subline: string;
   badge: string;
-  origin: string;
   palette: StagePalette;
   geom: FormatGeometry;
   watermarked: boolean;
@@ -543,21 +709,38 @@ async function renderMotionCardClip(params: {
   const svgPath = path.join(workDir, `${fileName}.svg`);
   const clipPath = path.join(workDir, fileName);
 
-  const w = geom.outW;
-  const h = geom.outH;
-  const maxChars = geom.format === 'landscape' ? 32 : 22;
-  const hLines = wrapLines(headline, maxChars, 3);
-  const subLines = wrapLines(subline, maxChars + 14, 2);
-  const hSize = geom.format === 'landscape' ? 74 : 62;
-  const centerY = Math.round(h * 0.45);
+  const w = even(geom.outW);
+  const h = even(geom.outH);
+  const isCompactWidth = w <= 760;
+  const maxCharsHeadline = geom.format === 'landscape' ? 34 : isCompactWidth ? 20 : 22;
+  const maxCharsSubline = geom.format === 'landscape' ? 54 : isCompactWidth ? 32 : 34;
+
+  const hLines = wrapCardLinesComplete(headline, maxCharsHeadline).slice(0, 3);
+  const subLines = wrapCardLinesComplete(subline, maxCharsSubline).slice(0, 5);
+  const hSize = isCompactWidth
+    ? hLines.length >= 3
+      ? 36
+      : 42
+    : hLines.length >= 3
+      ? geom.format === 'landscape'
+        ? 60
+        : 52
+      : geom.format === 'landscape'
+        ? 72
+        : 60;
+  const subSize = isCompactWidth ? (subLines.length >= 3 ? 17 : 19) : subLines.length >= 3 ? 22 : 26;
+  const badgeW = isCompactWidth ? 200 : 280;
+  const badgeFont = isCompactWidth ? 14 : 18;
+  const wmFont = isCompactWidth ? 12 : 14;
+  const centerY = Math.round(h * 0.43);
   const lineH = Math.round(hSize * 1.18);
   const startY = centerY - Math.round(((hLines.length - 1) * lineH) / 2);
 
-  // Subtle contrast text on background
   const isLightBg = /^#(F|E|D)/i.test(palette.stageBgHex);
   const titleFill = isLightBg ? '#171918' : '#FFFFFF';
   const subFill = isLightBg ? '#4A4E4C' : '#CBD2CE';
 
+  // Use identical top-right watermark pill geometry across Hook, Live UI, and Outro clips
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
     <defs>
       <radialGradient id="bragGlow" cx="50%" cy="42%" r="60%">
@@ -567,8 +750,8 @@ async function renderMotionCardClip(params: {
     </defs>
     <rect width="${w}" height="${h}" fill="${palette.stageBgHex}"/>
     <rect width="${w}" height="${h}" fill="url(#bragGlow)"/>
-    <rect x="${Math.round(w / 2 - 140)}" y="${startY - 120}" width="280" height="44" rx="22" fill="${palette.accentHex}" fill-opacity="0.22" stroke="${palette.accentHex}" stroke-width="2"/>
-    <text x="${Math.round(w / 2)}" y="${startY - 91}" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="18" font-weight="700" fill="${palette.accentHex}">${escapeXml(badge)}</text>
+    <rect x="${Math.round(w / 2 - badgeW / 2)}" y="${startY - (isCompactWidth ? 86 : 120)}" width="${badgeW}" height="${isCompactWidth ? 34 : 44}" rx="${isCompactWidth ? 17 : 22}" fill="${palette.accentHex}" fill-opacity="0.22" stroke="${palette.accentHex}" stroke-width="2"/>
+    <text x="${Math.round(w / 2)}" y="${startY - (isCompactWidth ? 64 : 91)}" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="${badgeFont}" font-weight="700" fill="${palette.accentHex}">${escapeXml(badge)}</text>
     ${hLines
       .map(
         (line, idx) =>
@@ -578,12 +761,13 @@ async function renderMotionCardClip(params: {
     ${subLines
       .map(
         (line, idx) =>
-          `<text x="${Math.round(w / 2)}" y="${startY + hLines.length * lineH + 34 + idx * 38}" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="26" font-weight="500" fill="${subFill}">${escapeXml(line)}</text>`
+          `<text x="${Math.round(w / 2)}" y="${startY + hLines.length * lineH + (isCompactWidth ? 24 : 34) + idx * (isCompactWidth ? 26 : 34)}" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="${subSize}" font-weight="500" fill="${subFill}">${escapeXml(line)}</text>`
       )
       .join('')}
     ${
       watermarked
-        ? `<text x="${w - 40}" y="${h - 28}" text-anchor="end" font-family="DejaVu Sans,sans-serif" font-size="16" font-weight="600" fill="${subFill}" fill-opacity="0.7">URL2video · Preview</text>`
+        ? `<rect x="${geom.wmX}" y="${geom.wmY}" width="${geom.wmW}" height="${geom.wmH}" rx="12" fill="#1E201F" fill-opacity="0.88"/>
+           <text x="${geom.wmX + Math.round(geom.wmW / 2)}" y="${geom.wmY + Math.round(geom.wmH * 0.68)}" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="${wmFont}" font-weight="600" fill="#FFFFFF">URL2video Preview</text>`
         : ''
     }
   </svg>`;
@@ -591,7 +775,8 @@ async function renderMotionCardClip(params: {
   await fs.writeFile(svgPath, svg, 'utf8');
 
   const frames = Math.max(30, Math.round(durationSec * 60));
-  const vf = `format=yuv420p,loop=loop=${Math.max(1, frames - 1)}:size=1:start=0,setpts=N/(60*TB),fade=t=in:st=0:d=0.18`;
+  const fadeOutSt = Math.max(0.2, durationSec - 0.16).toFixed(2);
+  const vf = `format=yuv420p,loop=loop=${Math.max(1, frames - 1)}:size=1:start=0,setpts=N/(60*TB),fade=t=in:st=0:d=0.18,fade=t=out:st=${fadeOutSt}:d=0.16,setsar=1,format=yuv420p`;
 
   await execFileAsync(
     'ffmpeg',
@@ -630,11 +815,12 @@ async function renderFallbackSvgSegment(params: {
   totalSegments: number;
   page?: DiscoveredPage;
   caption: string;
+  captionStyle: CaptionStyleConfig;
   watermarked: boolean;
   geom: FormatGeometry;
   palette: StagePalette;
 }): Promise<string> {
-  const { workDir, segment, totalSegments, page, caption, watermarked, geom, palette } = params;
+  const { workDir, segment, totalSegments, page, caption, captionStyle, watermarked, geom, palette } = params;
   const svgPath = path.join(workDir, `seg-${segment.order}.svg`);
   const clipPath = path.join(workDir, `seg-${segment.order}.mp4`);
 
@@ -652,17 +838,25 @@ async function renderFallbackSvgSegment(params: {
   let captionFilter = '';
   if (caption.trim().length > 0) {
     const assPath = path.join(workDir, `seg-${segment.order}.ass`);
-    await fs.writeFile(assPath, buildSegmentAss(caption, segment.durationSec, geom), 'utf8');
+    await fs.writeFile(
+      assPath,
+      buildSegmentAss(caption, segment.durationSec, geom, captionStyle),
+      'utf8'
+    );
     const escapedAss = assPath.replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, "\\'");
     captionFilter = `,ass='${escapedAss}'`;
   }
 
+  const outW = even(geom.outW);
+  const outH = even(geom.outH);
+  const innerW = even(geom.innerW);
+  const innerH = even(geom.innerH);
   const panFilter = buildFastPanFilter(segment.suggestedMotion, segment.durationSec, frames);
   const scaleToTarget =
     geom.format === 'landscape'
       ? ''
-      : `,scale=${geom.innerW}:${geom.innerH}:force_original_aspect_ratio=decrease,pad=${geom.outW}:${geom.outH}:(ow-iw)/2:(oh-ih)/2:color=${palette.stageBgHex}`;
-  const vf = `${panFilter}${scaleToTarget}${captionFilter}`;
+      : `,scale=${innerW}:${innerH}:force_original_aspect_ratio=decrease,pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2:color=${palette.stageBgHex}`;
+  const vf = `${panFilter}${scaleToTarget}${captionFilter},setsar=1,format=yuv420p`;
 
   await execFileAsync(
     'ffmpeg',
@@ -711,24 +905,35 @@ export class VideoVoiceoverAndExporter implements IVoiceoverAndExporter {
     const workDir = path.join(rootDir, safeId);
     await fs.mkdir(workDir, { recursive: true });
 
-    const format = plan.format ?? 'landscape';
+    const format = resolvePlanFormat(plan);
+    const aspectRatio: AspectRatioOption = format === 'vertical' ? '9:16' : '16:9';
+    const captionStyle = plan.captionStyle ?? DEFAULT_CAPTION_STYLE;
     const geom = getFormatGeometry(format);
+    const outW = even(geom.outW);
+    const outH = even(geom.outH);
+
     const vttPath = path.join(workDir, 'captions.vtt');
     const posterPath = path.join(workDir, 'poster.jpg');
     const shareCopyPath = path.join(workDir, 'share-copy.txt');
     const finalMp4Path = path.join(workDir, 'demo.mp4');
 
+    // Use exact probed raw video duration so audio + video never drift or truncate early
+    const probedDuration = await probeMediaDurationSec(recording.rawVideoArtifactPath);
+    const exactDurationSec = probedDuration && probedDuration > 1 ? probedDuration : plan.totalDurationSec;
+
     const shareCopyText =
       script.shareCopy?.trim() ||
       `${plan.siteIdentity?.brandName || new URL(plan.origin).hostname} — ${plan.siteIdentity?.strongestClaim || 'Live product walkthrough.'} ${plan.origin}`;
 
+    // Pick first settled live UI highlight frame after Hook card
+    const firstUiStart = recording.segmentTimings?.[0]?.startSec ?? 0.5;
     const posterSeekSec = Math.min(
-      Math.max(0.5, plan.totalDurationSec * 0.35),
-      Math.max(1.0, plan.totalDurationSec - 1.2)
+      Math.max(firstUiStart + 0.85, exactDurationSec * 0.32),
+      Math.max(firstUiStart + 0.3, exactDurationSec - 1.5)
     );
 
     const [, , , audioResult] = await Promise.all([
-      fs.writeFile(vttPath, buildVttCaptions(script), 'utf8'),
+      fs.writeFile(vttPath, buildVttCaptions(script, recording.segmentTimings), 'utf8'),
       fs.writeFile(shareCopyPath, shareCopyText, 'utf8'),
       execFileAsync(
         'ffmpeg',
@@ -746,10 +951,10 @@ export class VideoVoiceoverAndExporter implements IVoiceoverAndExporter {
         ],
         { timeout: 10_000 }
       ),
-      prepareBragAudioMix(workDir, plan, script, recording.clickTimestampsSec ?? []),
+      prepareBragAudioMix(workDir, plan, script, recording, exactDurationSec),
     ]);
 
-    // Bake poster.jpg cleanly onto frame 0 (16.7ms) so social previews & <video> show crisp poster frame immediately
+    // Bake poster.jpg cleanly onto frame 0 (16.7ms) and encode H.264/AAC +faststart with even dimensions
     await execFileAsync(
       'ffmpeg',
       [
@@ -761,7 +966,7 @@ export class VideoVoiceoverAndExporter implements IVoiceoverAndExporter {
         '-i',
         audioResult.audioPath,
         '-filter_complex',
-        "[0:v][1:v]overlay=0:0:enable='eq(n,0)'[vout]",
+        `[0:v][1:v]overlay=0:0:enable='eq(n,0)',scale=${outW}:${outH},setsar=1,format=yuv420p[vout]`,
         '-map',
         '[vout]',
         '-map',
@@ -769,9 +974,13 @@ export class VideoVoiceoverAndExporter implements IVoiceoverAndExporter {
         '-c:v',
         'libx264',
         '-preset',
-        'veryfast',
+        'faster',
         '-crf',
-        '22',
+        '26',
+        '-maxrate',
+        '1600k',
+        '-bufsize',
+        '3200k',
         '-r',
         '60',
         '-threads',
@@ -781,11 +990,11 @@ export class VideoVoiceoverAndExporter implements IVoiceoverAndExporter {
         '-c:a',
         'aac',
         '-b:a',
-        '160k',
+        '96k',
         '-movflags',
         '+faststart',
         '-t',
-        plan.totalDurationSec.toFixed(2),
+        exactDurationSec.toFixed(3),
         finalMp4Path,
       ],
       { timeout: 30_000 }
@@ -801,8 +1010,10 @@ export class VideoVoiceoverAndExporter implements IVoiceoverAndExporter {
       shareCopyUrl: `/api/exports/${safeId}/share-copy.txt`,
       shareCopyText,
       format,
-      durationSec: plan.totalDurationSec,
-      resolution: `${geom.outW}x${geom.outH}`,
+      aspectRatio,
+      captionStyle,
+      durationSec: Number(exactDurationSec.toFixed(2)),
+      resolution: `${outW}x${outH}`,
       fps: 60,
       audioCodec: 'aac',
       videoCodec: 'h264',
@@ -823,45 +1034,116 @@ export function sanitizePlanId(planId: string): string {
   return planId;
 }
 
+async function probeMediaDurationSec(filePath: string): Promise<number | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      'ffprobe',
+      [
+        '-v',
+        'error',
+        '-show_entries',
+        'format=duration',
+        '-of',
+        'default=noprint_wrappers=1:nokey=1',
+        filePath,
+      ],
+      { timeout: 8_000 }
+    );
+    const val = Number.parseFloat(stdout.trim());
+    return Number.isFinite(val) && val > 0 ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+async function synthesizeElevenLabsSegment(
+  workDir: string,
+  segmentOrder: number,
+  text: string,
+  apiKey: string,
+  voiceId: string
+): Promise<{ path: string; durSec: number } | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'xi-api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'audio/mpeg',
+      },
+      body: JSON.stringify({ text, model_id: 'eleven_monolingual_v1' }),
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+
+    const buf = Buffer.from(await res.arrayBuffer());
+    const mp3Path = path.join(workDir, `tts-seg-${segmentOrder}.mp3`);
+    await fs.writeFile(mp3Path, buf);
+    const durSec = await probeMediaDurationSec(mp3Path);
+    if (!durSec) return null;
+    return { path: mp3Path, durSec };
+  } catch {
+    return null;
+  }
+}
+
 async function prepareBragAudioMix(
   workDir: string,
   plan: VideoPlan,
   script: Step3ScriptOutput,
-  clickTimestampsSec: number[]
+  recording: Step4RecordingOutput,
+  durationSec: number
 ): Promise<{
   audioPath: string;
   mode: 'elevenlabs' | 'brag-music-sfx' | 'ambient-synth';
   musicUsed: boolean;
   sfxCount: number;
 }> {
-  const durationSec = Math.max(2, plan.totalDurationSec);
+  const targetDur = Math.max(2, durationSec);
+  const timingMap = new Map(
+    (recording.segmentTimings ?? []).map((t) => [t.segmentOrder, t])
+  );
+
+  // 1. Optional per-segment ElevenLabs TTS aligned directly onto each scene window
   const elevenKey = getEnvSecret('ELEVENLABS_API_KEY');
   const voiceId = getEnvSecret('ELEVENLABS_VOICE_ID') ?? '21m00Tcm4TlvDq8ikWAM';
+  const voiceClips: Array<{
+    file: string;
+    delayMs: number;
+    atempo: number;
+    maxWindowSec: number;
+  }> = [];
 
   if (elevenKey) {
-    try {
-      const fullText = script.segments.map((s) => s.narrationText).join(' ');
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12_000);
-      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          'xi-api-key': elevenKey,
-          'Content-Type': 'application/json',
-          Accept: 'audio/mpeg',
-        },
-        body: JSON.stringify({ text: fullText, model_id: 'eleven_monolingual_v1' }),
-      });
-      clearTimeout(timer);
-      if (res.ok) {
-        const buf = Buffer.from(await res.arrayBuffer());
-        const mp3Path = path.join(workDir, 'voiceover.mp3');
-        await fs.writeFile(mp3Path, buf);
-        return { audioPath: mp3Path, mode: 'elevenlabs', musicUsed: false, sfxCount: 0 };
-      }
-    } catch {
-      // Fall back cleanly to bundled brag audio mix
+    const results = await Promise.all(
+      script.segments.map(async (seg) => {
+        const clip = await synthesizeElevenLabsSegment(
+          workDir,
+          seg.segmentOrder,
+          seg.narrationText,
+          elevenKey,
+          voiceId
+        );
+        if (!clip) return null;
+        const timing = timingMap.get(seg.segmentOrder) ?? seg;
+        const startSec = Math.max(0, timing.startSec + 0.14);
+        const windowSec = Math.max(0.8, timing.endSec - startSec - 0.12);
+        // Compress slightly (clamped <= 1.25x) only when natural TTS overflows its scene cut
+        const rawRatio = clip.durSec > windowSec ? clip.durSec / windowSec : 1.0;
+        const atempo = Number(Math.min(1.25, Math.max(1.0, rawRatio)).toFixed(3));
+        return {
+          file: clip.path,
+          delayMs: Math.round(startSec * 1000),
+          atempo,
+          maxWindowSec: windowSec,
+        };
+      })
+    );
+    for (const r of results) {
+      if (r) voiceClips.push(r);
     }
   }
 
@@ -876,55 +1158,73 @@ async function prepareBragAudioMix(
     vol: number;
   }
   const sfxEvents: SfxEvent[] = [];
+  const clickTimestampsSec = recording.clickTimestampsSec ?? [];
 
   if (sfxMap) {
     if (sfxMap.reveal) {
-      sfxEvents.push({ file: sfxMap.reveal, delayMs: 80, vol: 0.5 });
+      sfxEvents.push({ file: sfxMap.reveal, delayMs: 100, vol: 0.48 });
     }
     const filteredClicks = clickTimestampsSec
-      .filter((t) => t > 0.4 && t < durationSec - 1.2)
+      .filter((t) => t > 0.4 && t < targetDur - 1.2)
       .slice(0, 6);
     for (const clickSec of filteredClicks) {
       const clickFile = sfxMap.mouseclick ?? sfxMap.click;
       if (clickFile) {
-        sfxEvents.push({ file: clickFile, delayMs: Math.round(clickSec * 1000), vol: 0.7 });
+        sfxEvents.push({ file: clickFile, delayMs: Math.round(clickSec * 1000), vol: 0.68 });
       }
     }
-    if (plan.segments.length > 1 && sfxMap.drop) {
-      const cutSec = plan.segments[1].startSec;
-      if (cutSec > 0.8 && cutSec < durationSec - 1.2) {
-        sfxEvents.push({ file: sfxMap.drop, delayMs: Math.round(cutSec * 1000), vol: 0.48 });
+    const timings = recording.segmentTimings ?? [];
+    if (timings.length > 1 && sfxMap.drop) {
+      for (let i = 1; i < Math.min(timings.length, 4); i++) {
+        const cutSec = timings[i].startSec;
+        const overlapsClick = filteredClicks.some((c) => Math.abs(c - cutSec) < 0.45);
+        if (!overlapsClick && cutSec > 0.8 && cutSec < targetDur - 1.2) {
+          sfxEvents.push({ file: sfxMap.drop, delayMs: Math.round(cutSec * 1000), vol: 0.42 });
+        }
       }
     }
-    if (durationSec >= 10 && sfxMap.bell) {
+    const outroDur = recording.outroDurationSec ?? 0;
+    if (outroDur >= 1.2 && sfxMap.bell) {
+      const outroStart = Math.max(0.8, targetDur - outroDur);
       sfxEvents.push({
         file: sfxMap.bell,
-        delayMs: Math.round((durationSec - 1.8) * 1000),
-        vol: 0.46,
+        delayMs: Math.round(outroStart * 1000),
+        vol: 0.44,
       });
     }
   }
 
-  if (trackCue || sfxEvents.length > 0) {
+  if (voiceClips.length > 0 || trackCue || sfxEvents.length > 0) {
     try {
       const mixPath = path.join(workDir, 'brag-mix.wav');
       const args: string[] = ['-y'];
       const filters: string[] = [];
       let inputIdx = 0;
       const mixLabels: string[] = [];
+      const fadeOutStart = Math.max(0.4, targetDur - 0.85).toFixed(2);
+      const musicVol = voiceClips.length > 0 && trackCue ? Number((trackCue.volume * 0.48).toFixed(2)) : trackCue?.volume ?? 0.25;
 
       if (trackCue) {
-        args.push('-stream_loop', '-1', '-t', durationSec.toFixed(2), '-i', trackCue.trackPath);
-        const fadeOutStart = Math.max(0.4, durationSec - 0.8).toFixed(2);
+        args.push('-stream_loop', '-1', '-t', targetDur.toFixed(3), '-i', trackCue.trackPath);
         filters.push(
-          `[${inputIdx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${trackCue.volume},afade=t=in:st=0:d=0.25,afade=t=out:st=${fadeOutStart}:d=0.8[m${inputIdx}]`
+          `[${inputIdx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${musicVol},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutStart}:d=0.85,apad=whole_dur=${targetDur.toFixed(3)}[m${inputIdx}]`
         );
         mixLabels.push(`[m${inputIdx}]`);
         inputIdx++;
       } else {
-        args.push('-f', 'lavfi', '-i', `anullsrc=r=48000:cl=stereo:d=${durationSec.toFixed(2)}`);
+        args.push('-f', 'lavfi', '-i', `anullsrc=r=48000:cl=stereo:d=${targetDur.toFixed(3)}`);
         filters.push(`[${inputIdx}:a]anull[m${inputIdx}]`);
         mixLabels.push(`[m${inputIdx}]`);
+        inputIdx++;
+      }
+
+      for (const vc of voiceClips) {
+        args.push('-i', vc.file);
+        const tempoChain = vc.atempo > 1.005 ? `,atempo=${vc.atempo}` : '';
+        filters.push(
+          `[${inputIdx}:a]aresample=48000,aformat=channel_layouts=stereo${tempoChain},atrim=0:${vc.maxWindowSec.toFixed(2)},afade=t=out:st=${Math.max(0.2, vc.maxWindowSec - 0.12).toFixed(2)}:d=0.12,volume=1.0,adelay=${vc.delayMs}|${vc.delayMs}[v${inputIdx}]`
+        );
+        mixLabels.push(`[v${inputIdx}]`);
         inputIdx++;
       }
 
@@ -937,13 +1237,13 @@ async function prepareBragAudioMix(
         inputIdx++;
       }
 
-      const mixFilter = `${filters.join(';')};${mixLabels.join('')}amix=inputs=${mixLabels.length}:duration=first:normalize=0,alimiter=limit=0.95[aout]`;
-      args.push('-filter_complex', mixFilter, '-map', '[aout]', '-t', durationSec.toFixed(2), mixPath);
+      const mixFilter = `${filters.join(';')};${mixLabels.join('')}amix=inputs=${mixLabels.length}:duration=first:normalize=0,apad=whole_dur=${targetDur.toFixed(3)},alimiter=limit=0.95[aout]`;
+      args.push('-filter_complex', mixFilter, '-map', '[aout]', '-t', targetDur.toFixed(3), mixPath);
 
-      await execFileAsync('ffmpeg', args, { timeout: 15_000 });
+      await execFileAsync('ffmpeg', args, { timeout: 20_000 });
       return {
         audioPath: mixPath,
-        mode: 'brag-music-sfx',
+        mode: voiceClips.length > 0 ? 'elevenlabs' : 'brag-music-sfx',
         musicUsed: Boolean(trackCue),
         sfxCount: sfxEvents.length,
       };
@@ -962,9 +1262,9 @@ async function prepareBragAudioMix(
       '-f',
       'lavfi',
       '-i',
-      `aevalsrc=${expr}|${expr}:d=${durationSec.toFixed(2)}:s=48000`,
+      `aevalsrc=${expr}|${expr}:d=${targetDur.toFixed(3)}:s=48000`,
       '-af',
-      `afade=t=in:st=0:d=0.6,afade=t=out:st=${Math.max(0.5, durationSec - 0.8).toFixed(2)}:d=0.8`,
+      `afade=t=in:st=0:d=0.6,afade=t=out:st=${Math.max(0.5, targetDur - 0.85).toFixed(2)}:d=0.85,apad=whole_dur=${targetDur.toFixed(3)}`,
       audioWavPath,
     ],
     { timeout: 10_000 }
@@ -989,22 +1289,96 @@ function buildFastPanFilter(motion: CameraMotionType, durationSec: number, frame
   return `${loopPrefix},crop=1920:1080:x='(iw-1920)*0.50':y='(ih-1080)*(0.15+0.70*min(1,t/${dur}))'`;
 }
 
-function buildSegmentAss(text: string, durationSec: number, geom: FormatGeometry): string {
-  const end = formatAssTime(durationSec);
-  const cleanText = text.replace(/\r?\n/g, ' ').replace(/[{}]/g, '');
+/**
+ * Converts standard `#RRGGBB` CSS hex + opacity (0..1) into ASS `&HAABBGGRR` hex format
+ * (note: ASS alpha `00` = fully opaque, `FF` = fully transparent, and channels are BGR).
+ */
+export function cssHexToAssBgr(hex: string, opacity = 1): string {
+  const normalized = cssColorToHex(hex, '#FFFFFF').slice(1);
+  const rr = normalized.slice(0, 2);
+  const gg = normalized.slice(2, 4);
+  const bb = normalized.slice(4, 6);
+  const clampedOpacity = Math.max(0, Math.min(1, opacity));
+  const alphaByte = Math.round((1 - clampedOpacity) * 255)
+    .toString(16)
+    .padStart(2, '0')
+    .toUpperCase();
+  return `&H${alphaByte}${bb}${gg}${rr}`;
+}
+
+/**
+ * Splits long segment text into 1–2 readable subtitle lines timed cleanly inside the scene
+ * with gentle 0.12s entry and 0.15s pre-cut exit padding, using user-configured caption colors.
+ */
+export function buildSegmentAss(
+  text: string,
+  durationSec: number,
+  geom: FormatGeometry,
+  captionStyle: CaptionStyleConfig = DEFAULT_CAPTION_STYLE
+): string {
+  const cleanText = text.replace(/\r?\n/g, ' ').replace(/[{}]/g, '').trim();
+  const safeStart = Math.min(0.12, durationSec * 0.05);
+  const safeEnd = Math.max(safeStart + 0.5, durationSec - 0.15);
+  const words = cleanText.split(/\s+/).filter(Boolean);
+
+  const cues: Array<{ start: string; end: string; line: string }> = [];
+  if (cleanText.length > 74 && words.length >= 10 && safeEnd - safeStart >= 3.0) {
+    const midWord = Math.floor(words.length / 2);
+    let splitIdx = midWord;
+    for (let offset = 0; offset <= 3; offset++) {
+      if (midWord + offset < words.length - 2 && /[,;—–:]$/.test(words[midWord + offset])) {
+        splitIdx = midWord + offset + 1;
+        break;
+      }
+      if (midWord - offset >= 3 && /[,;—–:]$/.test(words[midWord - offset])) {
+        splitIdx = midWord - offset + 1;
+        break;
+      }
+    }
+    const part1 = words.slice(0, splitIdx).join(' ');
+    const part2 = words.slice(splitIdx).join(' ');
+    const ratio = part1.length / Math.max(1, part1.length + part2.length);
+    const midTime = safeStart + (safeEnd - safeStart) * Math.min(0.65, Math.max(0.35, ratio));
+    cues.push({ start: formatAssTime(safeStart), end: formatAssTime(midTime - 0.05), line: part1 });
+    cues.push({ start: formatAssTime(midTime + 0.03), end: formatAssTime(safeEnd), line: part2 });
+  } else {
+    cues.push({ start: formatAssTime(safeStart), end: formatAssTime(safeEnd), line: cleanText });
+  }
+
+  const events = cues
+    .map((c) => `Dialogue: 0,${c.start},${c.end},Default,,0,0,0,,${c.line}`)
+    .join('\n');
+
+  const primaryColour = cssHexToAssBgr(captionStyle.textColor, 1);
+  const isTransparent =
+    captionStyle.backgroundMode === 'transparent' || captionStyle.backgroundOpacity <= 0.02;
+
+  const borderStyle = isTransparent ? 1 : 3;
+  const outlineSize = isTransparent ? 3 : 14;
+  const shadowSize = isTransparent ? 1 : 0;
+
+  const isDarkText =
+    parseInt(cssColorToHex(captionStyle.textColor, '#FFFFFF').slice(1, 3), 16) < 128;
+  const outlineColour = isTransparent
+    ? cssHexToAssBgr(isDarkText ? '#FFFFFF' : '#111111', 0.72)
+    : cssHexToAssBgr(captionStyle.backgroundColor, captionStyle.backgroundOpacity);
+  const backColour = isTransparent
+    ? '&HFF000000'
+    : cssHexToAssBgr(captionStyle.backgroundColor, captionStyle.backgroundOpacity);
+
   return `[Script Info]
 ScriptType: v4.00+
-PlayResX: ${geom.outW}
-PlayResY: ${geom.outH}
+PlayResX: ${even(geom.outW)}
+PlayResY: ${even(geom.outH)}
 WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,${geom.assFontSize},&H00FFFFFF,&H00FFFFFF,&H001A1B1A,&HCC1A1B1A,1,0,0,0,100,100,0,0,3,16,0,2,100,100,${geom.assMarginV},1
+Style: Default,DejaVu Sans,${geom.assFontSize},${primaryColour},${primaryColour},${outlineColour},${backColour},1,0,0,0,100,100,0,0,${borderStyle},${outlineSize},${shadowSize},2,${geom.assMarginH},${geom.assMarginH},${geom.assMarginV},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,${end},Default,,0,0,0,,${cleanText}
+${events}
 `;
 }
 
@@ -1122,8 +1496,8 @@ function renderStudioFrameSvg(params: {
     <circle cx="${cursorX}" cy="${cursorY}" r="14" fill="#2F3130" stroke="#FFFFFF" stroke-width="4"/>
     ${
       watermarked
-        ? `<rect x="1790" y="1062" width="270" height="44" rx="22" fill="#2F3130" fill-opacity="0.88"/>
-           <text x="1925" y="1090" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="17" font-weight="600" fill="#FFFFFF">URL2video · Preview</text>`
+        ? `<rect x="1920" y="100" width="188" height="28" rx="14" fill="#1E201F" fill-opacity="0.88"/>
+           <text x="2014" y="119" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">URL2video Preview</text>`
         : ''
     }
   </svg>`;

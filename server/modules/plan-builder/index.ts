@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import type {
+  AspectRatioOption,
   BragTonePreset,
   CameraMotionType,
+  CaptionStyleConfig,
   DiscoveredPage,
   SiteVisualIdentity,
   VideoFormat,
@@ -9,6 +11,26 @@ import type {
   VideoPlanSegment,
 } from '../../../shared/types.ts';
 import { findNearestBeatTimestamps, loadTrackCuesForTone } from '../brag-audio/index.ts';
+
+export const DEFAULT_CAPTION_STYLE: CaptionStyleConfig = {
+  textColor: '#FFFFFF',
+  backgroundColor: '#1A1B1A',
+  backgroundMode: 'dark-translucent',
+  backgroundOpacity: 0.8,
+};
+
+export function resolveDimensionsForFormat(
+  format?: VideoFormat,
+  aspectRatio?: AspectRatioOption
+): { format: VideoFormat; aspectRatio: AspectRatioOption; width: number; height: number } {
+  if (aspectRatio === '9:16' || (!aspectRatio && format === 'vertical')) {
+    return { format: 'vertical', aspectRatio: '9:16', width: 720, height: 1280 };
+  }
+  if (format === 'square') {
+    return { format: 'square', aspectRatio: '16:9', width: 1080, height: 1080 };
+  }
+  return { format: 'landscape', aspectRatio: '16:9', width: 1920, height: 1080 };
+}
 
 export const MAX_PAGES_FOR_30S_VIDEO = 7;
 export const RECOMMENDED_MIN_PAGES = 5;
@@ -32,6 +54,8 @@ export function buildVideoPlan(params: {
   tone?: BragTonePreset;
   creativeDirection?: string;
   format?: VideoFormat;
+  aspectRatio?: AspectRatioOption;
+  captionStyle?: CaptionStyleConfig;
   targetDurationSec?: number;
   musicEnabled?: boolean;
   sfxEnabled?: boolean;
@@ -44,13 +68,21 @@ export function buildVideoPlan(params: {
     selectedPageIds,
     tone = 'default',
     creativeDirection,
-    format = 'landscape',
+    format,
+    aspectRatio,
+    captionStyle,
     targetDurationSec = TARGET_DURATION_SEC,
     musicEnabled = true,
     sfxEnabled = true,
     captionsEnabled = true,
     siteIdentity,
   } = params;
+
+  const resolvedDims = resolveDimensionsForFormat(format, aspectRatio);
+  const resolvedCaptionStyle: CaptionStyleConfig = {
+    ...DEFAULT_CAPTION_STYLE,
+    ...captionStyle,
+  };
 
   const clampedDuration = Math.min(30, Math.max(15, Math.round(targetDurationSec)));
 
@@ -154,7 +186,10 @@ export function buildVideoPlan(params: {
     pacingNote,
     tone,
     creativeDirection,
-    format,
+    format: resolvedDims.format,
+    aspectRatio: resolvedDims.aspectRatio,
+    outputDimensions: { width: resolvedDims.width, height: resolvedDims.height },
+    captionStyle: resolvedCaptionStyle,
     musicEnabled,
     sfxEnabled,
     captionsEnabled,

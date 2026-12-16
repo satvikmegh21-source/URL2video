@@ -1,5 +1,7 @@
 import type {
+  AspectRatioOption,
   BragTonePreset,
+  CaptionStyleConfig,
   CrawlSummary,
   Step3ScriptOutput,
   Step4RecordingOutput,
@@ -98,6 +100,8 @@ export async function buildVideoPlanRequest(params: {
   tone?: BragTonePreset;
   creativeDirection?: string;
   format?: VideoFormat;
+  aspectRatio?: AspectRatioOption;
+  captionStyle?: CaptionStyleConfig;
   targetDurationSec?: number;
   musicEnabled?: boolean;
   sfxEnabled?: boolean;
