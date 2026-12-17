@@ -19,17 +19,34 @@ export interface ApiErrorShape {
   errorMessage: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+
+export function resolveApiUrl(apiPath: string): string {
+  if (!API_BASE_URL || /^https?:\/\//i.test(apiPath)) {
+    return apiPath;
+  }
+  return `${API_BASE_URL}${apiPath.startsWith('/') ? '' : '/'}${apiPath}`;
+}
+
 async function parseJsonSafe<T>(res: Response): Promise<T> {
   const text = await res.text();
   try {
     return JSON.parse(text) as T;
   } catch {
+    if (res.status === 404 || res.status === 405 || text.trim().startsWith('<')) {
+      return {
+        ok: false,
+        errorCode: 'BACKEND_UNAVAILABLE',
+        errorMessage:
+          'Backend rendering API is not hosted on this static deployment. Set VITE_API_BASE_URL or run "npm start" locally for Chromium capture & FFmpeg export.',
+      } as T;
+    }
     throw new Error(`Unexpected server response (HTTP ${res.status})`);
   }
 }
 
 export async function createSession(): Promise<string> {
-  const res = await fetch('/api/sessions', { method: 'POST' });
+  const res = await fetch(resolveApiUrl('/api/sessions'), { method: 'POST' });
   const data = await parseJsonSafe<{ ok: boolean; sessionId?: string; errorMessage?: string }>(res);
   if (!res.ok || !data.sessionId) {
     throw new Error(data.errorMessage ?? 'Failed to initialize session');
@@ -45,7 +62,7 @@ export async function requestVerificationChallenge(params: {
   | { ok: true; sessionId: string; challenge: VerificationChallenge }
   | { ok: false; errorCode: string; errorMessage: string }
 > {
-  const res = await fetch('/api/step1/challenge', {
+  const res = await fetch(resolveApiUrl('/api/step1/challenge'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
@@ -57,7 +74,7 @@ export async function runVerificationCheck(params: {
   challengeId: string;
   method?: VerificationMethod;
 }): Promise<{ ok: boolean; result: VerificationAttemptResult }> {
-  const res = await fetch('/api/step1/verify', {
+  const res = await fetch(resolveApiUrl('/api/step1/verify'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
@@ -72,7 +89,7 @@ export async function authorizePublicPreview(params: {
   | { ok: true; result: { origin: string; hostname: string; mode: 'public_preview'; latencyMs: number } }
   | ApiErrorShape
 > {
-  const res = await fetch('/api/step1/preview-authorize', {
+  const res = await fetch(resolveApiUrl('/api/step1/preview-authorize'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
@@ -85,7 +102,7 @@ export async function discoverSitePages(params: {
   origin: string;
   maxPages?: number;
 }): Promise<{ ok: true; summary: CrawlSummary } | ApiErrorShape> {
-  const res = await fetch('/api/step2/discover', {
+  const res = await fetch(resolveApiUrl('/api/step2/discover'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
@@ -107,7 +124,7 @@ export async function buildVideoPlanRequest(params: {
   sfxEnabled?: boolean;
   captionsEnabled?: boolean;
 }): Promise<{ ok: true; plan: VideoPlan } | ApiErrorShape> {
-  const res = await fetch('/api/step2/plan', {
+  const res = await fetch(resolveApiUrl('/api/step2/plan'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
@@ -127,7 +144,7 @@ export async function generateStep3Script(params: {
   origin: string;
   plan: VideoPlan;
 }): Promise<{ ok: true; script: Step3ScriptOutput } | ApiErrorShape> {
-  const res = await fetch('/api/step3/script', {
+  const res = await fetch(resolveApiUrl('/api/step3/script'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...params, plan: stripPlanScreenshots(params.plan) }),
@@ -144,7 +161,7 @@ export async function renderStep45Video(params: {
   | { ok: true; recording: Step4RecordingOutput; exportResult: Step5ExportOutput }
   | ApiErrorShape
 > {
-  const res = await fetch('/api/step4-5/render', {
+  const res = await fetch(resolveApiUrl('/api/step4-5/render'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...params, plan: stripPlanScreenshots(params.plan) }),
@@ -162,7 +179,7 @@ export async function previewFutureContracts(plan: VideoPlan): Promise<{
     step5: Step5ExportOutput;
   };
 }> {
-  const res = await fetch('/api/pipeline/preview-contracts', {
+  const res = await fetch(resolveApiUrl('/api/pipeline/preview-contracts'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ plan }),

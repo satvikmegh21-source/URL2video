@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "tsx watch server/index.ts",
     "dev:client": "vite",
-    "build": "vite build && tsc --noEmit -p tsconfig.server.json",
-    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
+    "typecheck:server": "tsc --noEmit -p tsconfig.server.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "NODE_ENV=production tsx server/index.ts"

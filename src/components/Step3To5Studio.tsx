@@ -25,7 +25,7 @@ import type {
   Step5ExportOutput,
   VideoPlan,
 } from '@shared/types';
-import { generateStep3Script, renderStep45Video } from '../lib/api';
+import { generateStep3Script, renderStep45Video, resolveApiUrl } from '../lib/api';
 import {
   CaptionStyleControls,
   DEFAULT_CAPTION_STYLE,
@@ -464,15 +464,19 @@ export function Step3To5Studio({
                   key={renderResult.exportResult.mp4DownloadUrl}
                   controls
                   playsInline
-                  poster={renderResult.exportResult.posterUrl}
+                  poster={
+                    renderResult.exportResult.posterUrl
+                      ? resolveApiUrl(renderResult.exportResult.posterUrl)
+                      : undefined
+                  }
                   className={videoAspectClass}
-                  src={renderResult.exportResult.mp4DownloadUrl}
+                  src={resolveApiUrl(renderResult.exportResult.mp4DownloadUrl)}
                 >
                   <track
                     kind="captions"
                     label="English Captions"
                     srcLang="en"
-                    src={renderResult.exportResult.captionsVttUrl}
+                    src={resolveApiUrl(renderResult.exportResult.captionsVttUrl)}
                     default
                   />
                 </video>
@@ -480,7 +484,7 @@ export function Step3To5Studio({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <a
-                  href={renderResult.exportResult.mp4DownloadUrl}
+                  href={resolveApiUrl(renderResult.exportResult.mp4DownloadUrl)}
                   download={`url2video-${plan.planId}.mp4`}
                   className="overshoot-transition col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#82CC5C] px-4 py-2.5 text-xs font-semibold text-[#2F3130] hover:scale-[1.02]"
                 >
@@ -490,7 +494,7 @@ export function Step3To5Studio({
 
                 {renderResult.exportResult.posterUrl && (
                   <a
-                    href={renderResult.exportResult.posterUrl}
+                    href={resolveApiUrl(renderResult.exportResult.posterUrl)}
                     download={`url2video-${plan.planId}-poster.jpg`}
                     className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DDD7C5] bg-[#F2EFE3] hover:bg-[#E6E1D1] px-4 py-2.5 text-xs font-semibold text-[#2F3130]"
                   >
@@ -500,7 +504,7 @@ export function Step3To5Studio({
                 )}
 
                 <a
-                  href={renderResult.exportResult.captionsVttUrl}
+                  href={resolveApiUrl(renderResult.exportResult.captionsVttUrl)}
                   download={`url2video-${plan.planId}.vtt`}
                   className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DDD7C5] bg-[#F2EFE3] hover:bg-[#E6E1D1] px-4 py-2.5 text-xs font-semibold text-[#2F3130]"
                 >
@@ -510,7 +514,7 @@ export function Step3To5Studio({
 
                 {renderResult.exportResult.shareCopyUrl && (
                   <a
-                    href={renderResult.exportResult.shareCopyUrl}
+                    href={resolveApiUrl(renderResult.exportResult.shareCopyUrl)}
                     download={`share-copy-${plan.planId}.txt`}
                     className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DDD7C5] bg-[#F2EFE3] hover:bg-[#E6E1D1] px-4 py-2.5 text-xs font-semibold text-[#2F3130]"
                   >

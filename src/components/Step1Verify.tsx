@@ -67,6 +67,13 @@ export function Step1Verify({ sessionId, initialUrl, onVerified }: Step1VerifyPr
       });
 
       if (!res.ok) {
+        if (res.errorCode === 'BACKEND_UNAVAILABLE') {
+          setFormError({
+            title: 'Backend API Unavailable on Static Host',
+            message: res.errorMessage,
+          });
+          return;
+        }
         const upgradedHttpsUrl =
           res.errorCode === 'UNSUPPORTED_PROTOCOL' && normalized.toLowerCase().startsWith('http://')
             ? `https://${normalized.slice(7)}`

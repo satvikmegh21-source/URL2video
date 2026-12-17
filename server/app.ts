@@ -624,8 +624,8 @@ export function createApp(deps: AppDependencies = {}) {
     }
   });
 
-  // Static client bundle in production (if dist/client exists)
-  const staticDir = deps.staticDir ?? path.resolve(process.cwd(), 'dist/client');
+  // Static client bundle in production (if dist exists)
+  const staticDir = deps.staticDir ?? path.resolve(process.cwd(), 'dist');
   if (fs.existsSync(staticDir)) {
     app.use(express.static(staticDir, { index: false }));
     app.get(/^(?!\/api\/).*/, (_req, res) => {
