@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#82CC5C"/>
+  <rect x="68" y="64" width="1064" height="502" rx="36" fill="#FFFFFF"/>
+  <rect x="116" y="112" width="180" height="44" rx="22" fill="#1C241E"/>
+  <circle cx="144" cy="134" r="10" fill="#82CC5C"/>
+  <text x="166" y="141" font-family="DejaVu Sans,sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">URL2video</text>
+  <text x="116" y="254" font-family="DejaVu Sans,sans-serif" font-size="56" font-weight="700" fill="#1C241E">Turn any public URL into</text>
+  <text x="116" y="324" font-family="DejaVu Sans,sans-serif" font-size="56" font-weight="700" fill="#1C241E">a launch demo video</text>
+  <text x="116" y="392" font-family="DejaVu Sans,sans-serif" font-size="25" font-weight="500" fill="#4A564D">Live site capture, custom captions, beat-synced audio, and instant MP4 export.</text>
+  <rect x="116" y="452" width="236" height="56" rx="28" fill="#1C241E"/>
+  <text x="234" y="487" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="22" font-weight="700" fill="#FFFFFF">16:9 / 9:16 MP4</text>
+  <rect x="372" y="452" width="212" height="56" rx="28" fill="#F4F6F3"/>
+  <text x="478" y="487" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="22" font-weight="700" fill="#1C241E">60fps Export</text>
+</svg>

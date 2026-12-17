@@ -4,19 +4,24 @@
   --ground: #82CC5C;
   --ground-soft: #97D874;
   --ground-deep: #5EA63B;
-  --ink: #2F3130;
-  --ink-muted: #4C504E;
-  --cream: #F2EFE3;
-  --cream-border: #DDD7C5;
-  --white: #FFFFFF;
-  --tomato: #F0574C;
+  --ink: #1C241E;
+  --ink-muted: #4A564D;
+  --surface: #FFFFFF;
+  --surface-subtle: #F4F6F3;
+  --surface-hover: #E9EEE7;
+  --border-subtle: #DCE2DA;
+  --tomato: #E04F44;
   --cobalt: #1B8FF5;
   --yellow: #F5D42B;
+  --shadow-card: 0 12px 32px rgba(28, 36, 30, 0.08);
+  --shadow-hero-frame: 0 24px 56px rgba(28, 66, 20, 0.22);
+  --shadow-cta: 0 10px 26px rgba(28, 36, 30, 0.22);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -26,36 +31,35 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     margin: 0;
+    overflow-x: clip;
   }
 
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
-  /* WCAG 2.1 AA high-contrast focus indicator */
   :focus-visible {
     outline: 3px solid var(--ink);
     outline-offset: 3px;
   }
 }
 
+/* Strictly GPU-composited transform & opacity transitions for 60fps+ UI motion */
 .overshoot-transition {
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background-color 0.2s ease;
+  transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+  will-change: transform;
 }
 
-@keyframes ripplePulse {
-  0% {
-    transform: scale(0.5);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
+.group-fade {
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
-.animate-ripple {
-  animation: ripplePulse 1.4s ease-out infinite;
+/* Hang opening quotation marks outside alignment line */
+.hang-quotes {
+  hanging-punctuation: first last;
+  text-indent: -0.45em;
+  padding-left: 0.45em;
 }
 
 @media (prefers-reduced-motion: reduce) {

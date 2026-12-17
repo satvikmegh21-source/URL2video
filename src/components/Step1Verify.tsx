@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   Globe,
   Loader2,
+  Play,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { authorizePublicPreview } from '../lib/api';
 
@@ -102,14 +101,17 @@ export function Step1Verify({ sessionId, initialUrl, onVerified }: Step1VerifyPr
   }
 
   return (
-    <section className="rounded-[28px] bg-white p-6 md:p-8 border border-[#DDD7C5] shadow-sm">
+    <section
+      className="rounded-[28px] bg-white p-6 md:p-8 border border-[#DCE2DA]"
+      style={{ boxShadow: 'var(--shadow-card)' }}
+    >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82CC5C]/25 px-3 py-1 text-xs font-semibold text-[#2F3130]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82CC5C]/25 px-3 py-1 text-xs font-semibold text-[#1C241E]">
             <ShieldCheck className="h-3.5 w-3.5 text-[#5EA63B]" aria-hidden="true" />
-            Step 1 · Paste Public URL
+            Step 1: Paste Public URL
           </span>
-          <h2 className="mt-2.5 text-2xl md:text-3xl font-semibold tracking-tight text-[#2F3130]">
+          <h2 className="mt-2.5 text-2xl md:text-3xl font-semibold tracking-tight text-[#1C241E]">
             Which website are we turning into a demo video?
           </h2>
         </div>
@@ -122,9 +124,9 @@ export function Step1Verify({ sessionId, initialUrl, onVerified }: Step1VerifyPr
               setUrlInput(demo);
               void handleContinue(demo);
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#82CC5C]/25 hover:bg-[#82CC5C]/40 px-3.5 py-1.5 text-xs font-semibold text-[#2F3130] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#82CC5C]/25 hover:bg-[#82CC5C]/40 px-3.5 py-1.5 text-xs font-semibold text-[#1C241E] transition-colors cursor-pointer"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Play className="h-3.5 w-3.5" aria-hidden="true" />
             Load Demo Sandbox
           </button>
 
@@ -135,9 +137,9 @@ export function Step1Verify({ sessionId, initialUrl, onVerified }: Step1VerifyPr
               setUrlInput(blocked);
               void handleContinue(blocked);
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#F2EFE3] hover:bg-[#E6E1D1] px-3.5 py-1.5 text-xs font-semibold text-[#4C504E] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F4F6F3] hover:bg-[#E9EEE7] px-3.5 py-1.5 text-xs font-semibold text-[#4A564D] transition-colors cursor-pointer"
           >
-            <ShieldAlert className="h-3.5 w-3.5 text-[#F0574C]" aria-hidden="true" />
+            <ShieldAlert className="h-3.5 w-3.5 text-[#E04F44]" aria-hidden="true" />
             Test Localhost Guard
           </button>
         </div>
@@ -150,13 +152,13 @@ export function Step1Verify({ sessionId, initialUrl, onVerified }: Step1VerifyPr
           void handleContinue();
         }}
       >
-        <label htmlFor="target-url-input" className="block text-sm font-semibold text-[#2F3130]">
+        <label htmlFor="target-url-input" className="block text-sm font-semibold text-[#1C241E]">
           Public HTTPS URL
         </label>
         <div className="mt-2 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Globe
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#4C504E]"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#4A564D]"
               aria-hidden="true"
             />
             <input
@@ -170,14 +172,15 @@ export function Step1Verify({ sessionId, initialUrl, onVerified }: Step1VerifyPr
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               aria-describedby="url-guard-hint"
-              className="w-full rounded-full border-2 border-[#DDD7C5] bg-[#F2EFE3]/55 pl-11 pr-4 py-3.5 text-base font-medium text-[#2F3130] placeholder:text-[#4C504E]/70 focus:border-[#2F3130] focus:bg-white focus:outline-none"
+              className="w-full rounded-full border-2 border-[#DCE2DA] bg-[#F4F6F3] pl-11 pr-4 py-3.5 text-base font-medium text-[#1C241E] placeholder:text-[#4A564D]/75 focus:border-[#1C241E] focus:bg-white focus-visible:ring-2 focus-visible:ring-[#1C241E]/25"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="overshoot-transition inline-flex items-center justify-center gap-2.5 rounded-full bg-[#2F3130] px-6 py-3.5 text-sm md:text-base font-semibold text-white hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer shrink-0"
+            className="overshoot-transition inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#1C241E] px-7 py-3.5 text-sm md:text-base font-semibold text-white hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer shrink-0"
+            style={{ boxShadow: 'var(--shadow-cta)' }}
           >
             {submitting ? (
               <>
@@ -185,28 +188,20 @@ export function Step1Verify({ sessionId, initialUrl, onVerified }: Step1VerifyPr
                 <span>Checking Site…</span>
               </>
             ) : (
-              <>
-                <span>Scan Site &amp; Make Video</span>
-                <span
-                  aria-hidden="true"
-                  className="flex h-6 w-6 items-center justify-center rounded-full bg-[#82CC5C] text-[#2F3130]"
-                >
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </>
+              <span>Scan Site &amp; Make Video</span>
             )}
           </button>
         </div>
 
-        <p id="url-guard-hint" className="mt-2.5 text-xs text-[#4C504E]">
-          Paste any public <code className="font-mono text-[#2F3130]">https://</code> URL—we automatically scan safe public pages, build a 30s storyboard you can edit, and export a 1920×1080 MP4. Private networks (<code className="font-mono">localhost</code>, <code className="font-mono">10.x</code>, <code className="font-mono">172.16–31.x</code>, <code className="font-mono">192.168.x</code>) and login/billing routes are always blocked.
+        <p id="url-guard-hint" className="mt-2.5 text-xs font-medium text-[#4A564D]">
+          Paste any public <code className="font-mono text-[#1C241E]">https://</code> link to scan safe public routes, customize your format and captions, and export a 60fps MP4. Private networks (<code className="font-mono">localhost</code>, <code className="font-mono">10.x</code>, <code className="font-mono">172.16–31.x</code>, <code className="font-mono">192.168.x</code>) and billing routes stay blocked.
         </p>
       </form>
 
       {formError && (
         <div
           role="alert"
-          className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#F0574C]/40 bg-[#FDECEB] p-4 text-sm text-[#8F2119]"
+          className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#E04F44]/40 bg-[#FDECEB] p-4 text-sm text-[#8F2119]"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-[#C9362B]" aria-hidden="true" />
@@ -222,7 +217,7 @@ export function Step1Verify({ sessionId, initialUrl, onVerified }: Step1VerifyPr
                 setUrlInput(formError.upgradedHttpsUrl!);
                 void handleContinue(formError.upgradedHttpsUrl);
               }}
-              className="shrink-0 rounded-full bg-white border border-[#F0574C]/30 px-4 py-2 text-xs font-semibold text-[#2F3130] hover:bg-[#F2EFE3] cursor-pointer"
+              className="shrink-0 whitespace-nowrap rounded-full bg-white border border-[#E04F44]/30 px-4 py-2 text-xs font-semibold text-[#1C241E] hover:bg-[#F4F6F3] cursor-pointer"
             >
               Switch to https://
             </button>

@@ -13,7 +13,6 @@ import {
   Loader2,
   Music,
   RefreshCw,
-  Sparkles,
   Video,
 } from 'lucide-react';
 import type {
@@ -187,25 +186,28 @@ export function Step3To5Studio({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="rounded-[28px] bg-white p-6 md:p-8 border border-[#DDD7C5] shadow-sm">
+      <section
+        className="rounded-[28px] bg-white p-6 md:p-8 border border-[#DCE2DA]"
+        style={{ boxShadow: 'var(--shadow-card)' }}
+      >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5D42B]/45 px-3 py-1 text-xs font-semibold text-[#2F3130]">
-                Steps 3–5 · Script, Record &amp; Export MP4
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5D42B]/45 px-3 py-1 text-xs font-semibold text-[#1C241E]">
+                Steps 3–5: Script, Record &amp; Export MP4
               </span>
-              <span className="rounded-full bg-[#F2EFE3] px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#2F3130]">
-                {editablePlan.tone ?? 'default'} · {formatLabel} · {editablePlan.totalDurationSec}s
+              <span className="rounded-full bg-[#F4F6F3] px-2.5 py-0.5 text-xs font-semibold text-[#1C241E]">
+                {editablePlan.tone ?? 'default'} / {formatLabel} / {editablePlan.totalDurationSec}s
               </span>
               {editablePlan.musicTrackName && editablePlan.musicEnabled !== false && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#82CC5C]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#2F3130]">
-                  <Music className="h-3 w-3" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#82CC5C]/25 px-2.5 py-0.5 text-xs font-semibold text-[#1C241E]">
+                  <Music className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Beat-synced audio</span>
                 </span>
               )}
-              <span className="font-mono text-xs text-[#4C504E]">{origin}</span>
+              <span className="font-mono text-xs text-[#4A564D]">{origin}</span>
             </div>
-            <h2 className="mt-2.5 text-2xl md:text-3xl font-semibold tracking-tight text-[#2F3130]">
+            <h2 className="mt-2.5 text-2xl md:text-3xl font-semibold tracking-tight text-[#1C241E]">
               Review your launch edit &amp; export {editablePlan.totalDurationSec}s MP4
             </h2>
           </div>
@@ -214,7 +216,7 @@ export function Step3To5Studio({
             <button
               type="button"
               onClick={onBackToStep2}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD7C5] bg-white px-4 py-2 text-xs font-semibold text-[#2F3130] hover:bg-[#F2EFE3] cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DCE2DA] bg-white px-4 py-2 text-xs font-semibold text-[#1C241E] hover:bg-[#F4F6F3] cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Edit Page Selection</span>
@@ -224,7 +226,7 @@ export function Step3To5Studio({
               type="button"
               onClick={() => void loadScript()}
               disabled={generatingScript || rendering}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F2EFE3] hover:bg-[#E6E1D1] px-4 py-2 text-xs font-semibold text-[#2F3130] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F4F6F3] hover:bg-[#E9EEE7] px-4 py-2 text-xs font-semibold text-[#1C241E] disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${generatingScript ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>Regenerate Script</span>
@@ -236,27 +238,30 @@ export function Step3To5Studio({
       {/* Main Split: Step 3 Script Editor + Steps 4-5 Video Export */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Step 3 Script */}
-        <section className="lg:col-span-6 rounded-[28px] bg-white p-6 border border-[#DDD7C5] shadow-sm space-y-4">
+        <section
+          className="lg:col-span-6 rounded-[28px] bg-white p-6 border border-[#DCE2DA] space-y-4"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-lg font-semibold text-[#2F3130]">
-                Step 3 · Grounded Narration Script
+              <h3 className="text-lg font-semibold text-[#1C241E]">
+                Step 3: Grounded Narration Script
               </h3>
-              <p className="text-xs text-[#4C504E]">
-                Derived strictly from crawled page copy (~140 wpm, zero invented claims).
+              <p className="text-xs font-medium text-[#4A564D]">
+                Derived from your crawled site copy (~140 wpm, zero invented claims).
               </p>
             </div>
             {script && (
-              <span className="shrink-0 rounded-full bg-[#F2EFE3] px-3 py-1 text-xs font-semibold text-[#2F3130]">
-                {script.totalWords} words · ~{script.estimatedDurationSec}s
+              <span className="shrink-0 rounded-full bg-[#F4F6F3] px-3 py-1 text-xs font-semibold text-[#1C241E]">
+                {script.totalWords} words (~{script.estimatedDurationSec}s)
               </span>
             )}
           </div>
 
           {generatingScript && (
-            <div className="flex items-center gap-3 rounded-2xl bg-[#F2EFE3] p-5 text-sm font-medium text-[#2F3130]">
+            <div className="flex items-center gap-3 rounded-2xl bg-[#F4F6F3] p-5 text-sm font-medium text-[#1C241E]">
               <Loader2 className="h-5 w-5 animate-spin text-[#5EA63B]" aria-hidden="true" />
-              <span>Synthesizing grounded 30s script from selected pages…</span>
+              <span>Building grounded script from selected pages…</span>
             </div>
           )}
 
@@ -269,11 +274,11 @@ export function Step3To5Studio({
           {script && !generatingScript && (
             <div className="space-y-3">
               {/* Hook & Outro Motion Card Copy */}
-              <div className="rounded-2xl border border-[#DDD7C5] bg-[#FAF8F2] p-4 space-y-3">
+              <div className="rounded-2xl border border-[#DCE2DA] bg-[#F4F6F3] p-4 space-y-3">
                 <div>
                   <label
                     htmlFor="hook-line-input"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#4C504E] mb-1"
+                    className="block text-xs font-semibold text-[#4A564D] mb-1"
                   >
                     Opening Hook Card
                   </label>
@@ -282,13 +287,13 @@ export function Step3To5Studio({
                     type="text"
                     value={script.hookLine ?? ''}
                     onChange={(e) => updateHookOrOutro('hookLine', e.target.value)}
-                    className="w-full rounded-xl border border-[#DDD7C5] bg-white px-3 py-2 text-sm font-medium text-[#2F3130] focus:border-[#2F3130] focus:outline-none"
+                    className="w-full rounded-xl border border-[#DCE2DA] bg-white px-3 py-2 text-sm font-medium text-[#1C241E] focus:border-[#1C241E] focus-visible:ring-2 focus-visible:ring-[#1C241E]/25"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="outro-line-input"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#4C504E] mb-1"
+                    className="block text-xs font-semibold text-[#4A564D] mb-1"
                   >
                     Closing Punchline / Outro Card
                   </label>
@@ -297,7 +302,7 @@ export function Step3To5Studio({
                     type="text"
                     value={script.outroLine ?? ''}
                     onChange={(e) => updateHookOrOutro('outroLine', e.target.value)}
-                    className="w-full rounded-xl border border-[#DDD7C5] bg-white px-3 py-2 text-sm font-medium text-[#2F3130] focus:border-[#2F3130] focus:outline-none"
+                    className="w-full rounded-xl border border-[#DCE2DA] bg-white px-3 py-2 text-sm font-medium text-[#1C241E] focus:border-[#1C241E] focus-visible:ring-2 focus-visible:ring-[#1C241E]/25"
                   />
                 </div>
               </div>
@@ -307,12 +312,12 @@ export function Step3To5Studio({
                 return (
                   <div
                     key={seg.segmentOrder}
-                    className="rounded-2xl border border-[#DDD7C5] bg-[#F2EFE3]/55 p-4 space-y-2.5"
+                    className="rounded-2xl border border-[#DCE2DA] bg-[#F4F6F3] p-4 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[#2F3130]">
-                        Scene #{seg.segmentOrder} ·{' '}
-                        <code className="font-mono font-normal text-[#4C504E]">
+                      <span className="font-semibold text-[#1C241E]">
+                        Scene #{seg.segmentOrder}{' '}
+                        <code className="font-mono font-normal text-[#4A564D]">
                           {planSeg?.path ?? '/'}
                         </code>
                       </span>
@@ -323,7 +328,7 @@ export function Step3To5Studio({
                           onChange={(e) =>
                             updateSegmentMotion(seg.segmentOrder, e.target.value as CameraMotionType)
                           }
-                          className="rounded-full border border-[#DDD7C5] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#2F3130]"
+                          className="rounded-full border border-[#DCE2DA] bg-white px-2.5 py-0.5 text-xs font-medium text-[#1C241E]"
                         >
                           {MOTION_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -331,7 +336,7 @@ export function Step3To5Studio({
                             </option>
                           ))}
                         </select>
-                        <span className="font-mono text-[#4C504E]">
+                        <span className="font-mono text-[#4A564D]">
                           {seg.startSec.toFixed(1)}s–{seg.endSec.toFixed(1)}s ({seg.wordCount}w)
                         </span>
                       </div>
@@ -342,7 +347,7 @@ export function Step3To5Studio({
                       aria-label={`Narration for Scene ${seg.segmentOrder}`}
                       value={seg.narrationText}
                       onChange={(e) => updateSegmentText(seg.segmentOrder, e.target.value)}
-                      className="w-full rounded-xl border border-[#DDD7C5] bg-white p-2.5 text-sm text-[#2F3130] focus:border-[#2F3130] focus:outline-none"
+                      className="w-full rounded-xl border border-[#DCE2DA] bg-white p-2.5 text-sm text-[#1C241E] focus:border-[#1C241E] focus-visible:ring-2 focus-visible:ring-[#1C241E]/25"
                     />
                   </div>
                 );
@@ -352,20 +357,23 @@ export function Step3To5Studio({
         </section>
 
         {/* Right: Steps 4 & 5 Recording & MP4 Player */}
-        <section className="lg:col-span-6 rounded-[28px] bg-white p-6 border border-[#DDD7C5] shadow-sm space-y-5">
+        <section
+          className="lg:col-span-6 rounded-[28px] bg-white p-6 border border-[#DCE2DA] space-y-5"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
           <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#4C504E]">
-              <Video className="h-3.5 w-3.5 text-[#F0574C]" aria-hidden="true" />
-              Steps 4 &amp; 5 · Screen Studio Render &amp; Export
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A564D]">
+              <Video className="h-3.5 w-3.5 text-[#E04F44]" aria-hidden="true" />
+              Steps 4 &amp; 5: Screen Studio Render &amp; Export
             </span>
-            <h3 className="mt-1 text-xl font-semibold text-[#2F3130]">
-              {formatLabel} · 60fps · H.264 / AAC MP4
+            <h3 className="mt-1 text-xl font-semibold text-[#1C241E]">
+              {formatLabel}, 60fps H.264 / AAC MP4
             </h3>
           </div>
 
           <div className="space-y-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4C504E] mb-1.5">
+              <p className="text-xs font-semibold text-[#4A564D] mb-1.5">
                 Output Aspect Ratio
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -376,10 +384,10 @@ export function Step3To5Studio({
                       key={ratio}
                       type="button"
                       onClick={() => updateAspectRatio(ratio)}
-                      className={`rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#2F3130] text-white'
-                          : 'bg-[#FAF8F2] border border-[#DDD7C5] text-[#2F3130] hover:bg-[#F2EFE3]'
+                          ? 'bg-[#1C241E] text-white'
+                          : 'bg-[#F4F6F3] border border-[#DCE2DA] text-[#1C241E] hover:bg-[#E9EEE7]'
                       }`}
                     >
                       {ratio === '16:9' ? '16:9 Landscape (1920×1080)' : '9:16 Mobile (720×1280)'}
@@ -401,12 +409,13 @@ export function Step3To5Studio({
             type="button"
             disabled={!script || rendering || generatingScript}
             onClick={() => void handleRenderVideo()}
-            className="overshoot-transition w-full inline-flex items-center justify-center gap-2.5 rounded-full bg-[#2F3130] px-6 py-4 text-sm md:text-base font-semibold text-white hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
+            className="overshoot-transition w-full inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#1C241E] px-6 py-4 text-sm md:text-base font-semibold text-white hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
+            style={{ boxShadow: 'var(--shadow-cta)' }}
           >
             {rendering ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin text-[#82CC5C]" aria-hidden="true" />
-                <span>Rendering {editablePlan.totalDurationSec}s 60fps MP4 with Music &amp; SFX…</span>
+                <span>Rendering {editablePlan.totalDurationSec}s MP4 with Music &amp; SFX…</span>
               </>
             ) : (
               <>
@@ -421,13 +430,13 @@ export function Step3To5Studio({
           </button>
 
           {rendering && (
-            <div className="rounded-2xl bg-[#F2EFE3] p-4 text-xs text-[#2F3130] space-y-1.5">
+            <div className="rounded-2xl bg-[#F4F6F3] p-4 text-xs text-[#1C241E] space-y-1.5">
               <p className="font-semibold flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#5EA63B]" aria-hidden="true" />
+                <Film className="h-4 w-4 text-[#5EA63B]" aria-hidden="true" />
                 Recording live site scenes &amp; mixing beat-synced audio…
               </p>
-              <p className="text-[#4C504E]">
-                Capturing {plan.segments.length} live Chromium tabs at 60fps ({formatLabel}), baking frame-0 poster, mixing CC0 UI clicks, and exporting share-ready copy.
+              <p className="text-[#4A564D]">
+                Capturing {plan.segments.length} Chromium tabs at 60fps ({formatLabel}), baking frame-0 poster, mixing UI SFX cues, and exporting share-ready copy.
               </p>
             </div>
           )}
@@ -435,7 +444,7 @@ export function Step3To5Studio({
           {renderError && (
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-2xl border border-[#F0574C]/40 bg-[#FDECEB] p-4 text-sm text-[#8F2119]"
+              className="flex items-start gap-3 rounded-2xl border border-[#E04F44]/40 bg-[#FDECEB] p-4 text-sm text-[#8F2119]"
             >
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
@@ -447,10 +456,10 @@ export function Step3To5Studio({
 
           {renderResult && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#82CC5C]/25 border border-[#5EA63B] px-4 py-3 text-xs font-semibold text-[#2F3130]">
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#82CC5C]/25 border border-[#5EA63B] px-4 py-3 text-xs font-semibold text-[#1C241E]">
                 <span className="inline-flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#2F3130]" aria-hidden="true" />
-                  Ready · {renderResult.exportResult.resolution} @ {renderResult.exportResult.fps}fps
+                  <CheckCircle2 className="h-4 w-4 text-[#1C241E]" aria-hidden="true" />
+                  Ready ({renderResult.exportResult.resolution} @ {renderResult.exportResult.fps}fps)
                 </span>
                 <span className="font-mono">
                   {renderResult.exportResult.fileSizeBytes
@@ -459,7 +468,7 @@ export function Step3To5Studio({
                 </span>
               </div>
 
-              <div className="overflow-hidden rounded-[22px] bg-[#1A1B1A] border border-[#DDD7C5] shadow-md">
+              <div className="overflow-hidden rounded-[22px] bg-[#1C241E] border border-[#DCE2DA]">
                 <video
                   key={renderResult.exportResult.mp4DownloadUrl}
                   controls
@@ -486,7 +495,7 @@ export function Step3To5Studio({
                 <a
                   href={resolveApiUrl(renderResult.exportResult.mp4DownloadUrl)}
                   download={`url2video-${plan.planId}.mp4`}
-                  className="overshoot-transition col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#82CC5C] px-4 py-2.5 text-xs font-semibold text-[#2F3130] hover:scale-[1.02]"
+                  className="overshoot-transition col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#82CC5C] px-4 py-2.5 text-xs font-semibold text-[#1C241E] hover:scale-[1.02]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>MP4</span>
@@ -496,7 +505,7 @@ export function Step3To5Studio({
                   <a
                     href={resolveApiUrl(renderResult.exportResult.posterUrl)}
                     download={`url2video-${plan.planId}-poster.jpg`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DDD7C5] bg-[#F2EFE3] hover:bg-[#E6E1D1] px-4 py-2.5 text-xs font-semibold text-[#2F3130]"
+                    className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#DCE2DA] bg-[#F4F6F3] hover:bg-[#E9EEE7] px-4 py-2.5 text-xs font-semibold text-[#1C241E]"
                   >
                     <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Poster</span>
@@ -506,7 +515,7 @@ export function Step3To5Studio({
                 <a
                   href={resolveApiUrl(renderResult.exportResult.captionsVttUrl)}
                   download={`url2video-${plan.planId}.vtt`}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DDD7C5] bg-[#F2EFE3] hover:bg-[#E6E1D1] px-4 py-2.5 text-xs font-semibold text-[#2F3130]"
+                  className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#DCE2DA] bg-[#F4F6F3] hover:bg-[#E9EEE7] px-4 py-2.5 text-xs font-semibold text-[#1C241E]"
                 >
                   <Captions className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>.VTT</span>
@@ -516,7 +525,7 @@ export function Step3To5Studio({
                   <a
                     href={resolveApiUrl(renderResult.exportResult.shareCopyUrl)}
                     download={`share-copy-${plan.planId}.txt`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DDD7C5] bg-[#F2EFE3] hover:bg-[#E6E1D1] px-4 py-2.5 text-xs font-semibold text-[#2F3130]"
+                    className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#DCE2DA] bg-[#F4F6F3] hover:bg-[#E9EEE7] px-4 py-2.5 text-xs font-semibold text-[#1C241E]"
                   >
                     <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Copy .txt</span>
@@ -525,9 +534,9 @@ export function Step3To5Studio({
               </div>
 
               {(renderResult.exportResult.shareCopyText || script?.shareCopy) && (
-                <div className="rounded-2xl border border-[#DDD7C5] bg-[#FAF8F2] p-4 space-y-2">
+                <div className="rounded-2xl border border-[#DCE2DA] bg-[#F4F6F3] p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#2F3130]">
+                    <span className="text-xs font-semibold text-[#1C241E]">
                       Ready-to-post Share Copy ({editablePlan.tone ?? 'default'})
                     </span>
                     <button
@@ -539,7 +548,7 @@ export function Step3To5Studio({
                         setCopiedShare(true);
                         setTimeout(() => setCopiedShare(false), 1800);
                       }}
-                      className="inline-flex items-center gap-1 rounded-full bg-white border border-[#DDD7C5] px-2.5 py-1 text-[11px] font-semibold text-[#2F3130] hover:bg-[#F2EFE3] cursor-pointer"
+                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white border border-[#DCE2DA] px-2.5 py-1 text-xs font-semibold text-[#1C241E] hover:bg-[#E9EEE7] cursor-pointer"
                     >
                       {copiedShare ? (
                         <>
@@ -554,28 +563,28 @@ export function Step3To5Studio({
                       )}
                     </button>
                   </div>
-                  <p className="text-xs leading-relaxed text-[#4C504E] whitespace-pre-wrap">
+                  <p className="text-xs leading-relaxed text-[#4A564D] whitespace-pre-wrap">
                     {script?.shareCopy ?? renderResult.exportResult.shareCopyText}
                   </p>
                 </div>
               )}
 
-              <div className="space-y-1 text-[11px] text-[#4C504E]">
+              <div className="space-y-1 text-xs text-[#4A564D]">
                 <p>
-                  Video codec: <code className="font-mono">{renderResult.exportResult.videoCodec}</code> · Audio:{' '}
+                  Video codec: <code className="font-mono">{renderResult.exportResult.videoCodec}</code> / Audio:{' '}
                   <code className="font-mono">{renderResult.exportResult.audioCodec}</code> (
                   {renderResult.exportResult.audioMode}
                   {typeof renderResult.exportResult.sfxCount === 'number'
                     ? `, ${renderResult.exportResult.sfxCount} UI SFX cues`
                     : ''}
-                  ) · Rendered in{' '}
+                  ) / Rendered in{' '}
                   {((renderResult.recording.renderLatencyMs ?? 0) + (renderResult.exportResult.exportLatencyMs ?? 0)) /
                     1000}
                   s
                 </p>
                 {renderResult.exportResult.musicAttribution && (
-                  <p className="font-medium text-[#2F3130]">
-                    {renderResult.exportResult.musicAttribution} · Frame-0 poster baked
+                  <p className="font-medium text-[#1C241E]">
+                    {renderResult.exportResult.musicAttribution} / Frame-0 poster baked
                   </p>
                 )}
               </div>

@@ -22,13 +22,13 @@ const BG_MODE_PRESETS: Array<{
 }> = [
   { mode: 'dark-translucent', label: 'Dark Translucent', hex: '#1A1B1A', opacity: 0.8 },
   { mode: 'solid-black', label: 'Solid Black', hex: '#000000', opacity: 1.0 },
-  { mode: 'soft-pill', label: 'Soft Pill', hex: '#F2EFE3', opacity: 0.94 },
+  { mode: 'soft-pill', label: 'Soft Pill', hex: '#F4F6F3', opacity: 0.94 },
   { mode: 'transparent', label: 'Transparent', hex: '#000000', opacity: 0 },
 ];
 
 export function hexToRgba(hex: string, opacity: number): string {
   const normalized = hex.replace('#', '');
-  if (normalized.length !== 6) return `rgba(26, 27, 26, ${opacity})`;
+  if (normalized.length !== 6) return `rgba(28, 36, 30, ${opacity})`;
   const r = parseInt(normalized.slice(0, 2), 16);
   const g = parseInt(normalized.slice(2, 4), 16);
   const b = parseInt(normalized.slice(4, 6), 16);
@@ -54,23 +54,23 @@ export function CaptionStyleControls({
 
   return (
     <div
-      className={`rounded-2xl border border-[#DDD7C5] bg-[#FAF8F2] p-3.5 space-y-3 ${
+      className={`rounded-2xl border border-[#DCE2DA] bg-[#F4F6F3] p-3.5 space-y-3 ${
         disabled ? 'opacity-50 pointer-events-none' : ''
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#4C504E]">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1C241E]">
           <Type className="h-3.5 w-3.5 text-[#5EA63B]" aria-hidden="true" />
           Caption Style
         </span>
-        <span className="font-mono text-[10px] text-[#4C504E]">
-          {value.textColor} · {value.backgroundMode}
+        <span className="font-mono text-xs font-medium text-[#4A564D]">
+          {value.textColor} ({value.backgroundMode})
         </span>
       </div>
 
       {/* Text Color Presets + Custom Picker */}
       <div>
-        <p className="text-[11px] font-medium text-[#4C504E] mb-1.5">Text Color</p>
+        <p className="text-xs font-medium text-[#4A564D] mb-1.5">Text Color</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {TEXT_COLOR_PRESETS.map((preset) => {
             const active = value.textColor.toUpperCase() === preset.hex;
@@ -79,15 +79,15 @@ export function CaptionStyleControls({
                 key={preset.hex}
                 type="button"
                 onClick={() => onChange({ ...value, textColor: preset.hex })}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#2F3130] text-white'
-                    : 'bg-white border border-[#DDD7C5] text-[#2F3130] hover:bg-[#F2EFE3]'
+                    ? 'bg-[#1C241E] text-white'
+                    : 'bg-white border border-[#DCE2DA] text-[#1C241E] hover:bg-[#E9EEE7]'
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className="h-3 w-3 rounded-full border border-[#2F3130]/25"
+                  className="h-3 w-3 rounded-full border border-[#1C241E]/25"
                   style={{ backgroundColor: preset.hex }}
                 />
                 <span>{preset.label}</span>
@@ -95,7 +95,7 @@ export function CaptionStyleControls({
             );
           })}
 
-          <label className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DDD7C5] px-2 py-0.5 text-[11px] font-medium text-[#2F3130] cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white border border-[#DCE2DA] px-2.5 py-1 text-xs font-medium text-[#1C241E] cursor-pointer">
             <span>Custom</span>
             <input
               type="color"
@@ -110,7 +110,7 @@ export function CaptionStyleControls({
 
       {/* Background Color / Mode Presets + Custom Picker */}
       <div>
-        <p className="text-[11px] font-medium text-[#4C504E] mb-1.5">Background</p>
+        <p className="text-xs font-medium text-[#4A564D] mb-1.5">Background</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {BG_MODE_PRESETS.map((preset) => {
             const active = value.backgroundMode === preset.mode;
@@ -126,10 +126,10 @@ export function CaptionStyleControls({
                     backgroundOpacity: preset.opacity,
                   })
                 }
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#2F3130] text-white'
-                    : 'bg-white border border-[#DDD7C5] text-[#2F3130] hover:bg-[#F2EFE3]'
+                    ? 'bg-[#1C241E] text-white'
+                    : 'bg-white border border-[#DCE2DA] text-[#1C241E] hover:bg-[#E9EEE7]'
                 }`}
               >
                 {preset.label}
@@ -137,7 +137,7 @@ export function CaptionStyleControls({
             );
           })}
 
-          <label className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DDD7C5] px-2 py-0.5 text-[11px] font-medium text-[#2F3130] cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white border border-[#DCE2DA] px-2.5 py-1 text-xs font-medium text-[#1C241E] cursor-pointer">
             <span>Custom</span>
             <input
               type="color"
@@ -157,14 +157,14 @@ export function CaptionStyleControls({
         </div>
       </div>
 
-      {/* Live Caption Preview Box */}
+      {/* Live Caption Preview Box (eased single-hue dark slate stage) */}
       {!compact && (
         <div
           data-testid="live-caption-preview"
-          className="relative overflow-hidden rounded-xl border border-[#DDD7C5] px-3 py-4 flex items-center justify-center text-center"
+          className="relative overflow-hidden rounded-xl border border-[#DCE2DA] px-3 py-4 flex items-center justify-center text-center"
           style={{
             background:
-              'linear-gradient(135deg, #2D3230 0%, #4E5652 50%, #262A28 100%)',
+              'linear-gradient(180deg, #27312A 0%, #1C241E 100%)',
           }}
         >
           <span
@@ -174,7 +174,7 @@ export function CaptionStyleControls({
               backgroundColor: isTransparent
                 ? 'transparent'
                 : hexToRgba(value.backgroundColor, value.backgroundOpacity),
-              textShadow: isTransparent ? '0 1px 4px rgba(0,0,0,0.85)' : 'none',
+              textShadow: isTransparent ? '0 1px 4px rgba(28, 36, 30, 0.9)' : 'none',
             }}
           >
             {sampleText}
